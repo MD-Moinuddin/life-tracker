@@ -73,7 +73,7 @@ export function AppShell({ children }: AppShellProps) {
   const isDemo = user?.isDemo === true;
 
   return (
-    <div className="min-h-screen bg-page">
+    <div className="flex min-h-screen flex-col bg-page">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-on-accent"
@@ -124,7 +124,11 @@ export function AppShell({ children }: AppShellProps) {
           />
         </div>
       </header>
-      <main id="main-content" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {/* flex-1 pushes the footer to the bottom of the window on short pages. */}
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6"
+      >
         {children}
       </main>
       {/* Below md the bottom bar covers the end of the page, so the footer

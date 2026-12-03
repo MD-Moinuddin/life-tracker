@@ -157,6 +157,15 @@ describe("AppShell phone navigation", () => {
     );
   });
 
+  it("keeps the footer at the bottom of the window when the page is short", () => {
+    const { container } = renderAt("/dashboard");
+
+    expect((container.firstElementChild as HTMLElement).className).toContain(
+      "flex min-h-screen flex-col",
+    );
+    expect(screen.getByRole("main").className).toContain("flex-1");
+  });
+
   it("shows the footer after the page content", () => {
     renderAt("/dashboard");
 
