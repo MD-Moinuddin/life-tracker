@@ -244,13 +244,25 @@ describe("ShiftsPage", () => {
     expect(
       await within(week).findByRole("button", { name: `Edit ${futureLabel}` }),
     ).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Upcoming" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    // One switch: Upcoming, History and Week are in the same group.
+    fireEvent.click(screen.getByRole("button", { name: "Upcoming" }));
 
+    expect(await screen.findByText("This week")).toBeDefined();
+    expect(screen.queryByRole("region", { name: "Week view" })).toBeNull();
+  });
+
+  it("has one switch for Upcoming, History and Week", async () => {
+    mockShifts([future]);
+    renderPage();
+    await screen.findByText("This week");
+
+    const group = within(screen.getByRole("group", { name: "Show shifts" }));
     expect(
-      await screen.findByRole("button", { name: "Upcoming" }),
-    ).toBeDefined();
+      group.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["Upcoming", "History", "Week"]);
+    expect(screen.queryByRole("group", { name: "View" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Shift period" })).toBeNull();
   });
 
   it("loads the week that is shown, and the neighbouring weeks", async () => {
@@ -643,7 +655,7 @@ describe("ShiftsPage", () => {
       expect(screen.queryByText(/^Paid leave · /)).toBeNull();
     });
 
-    it("has a compact Add paid leave button next to Add shift, hidden on a phone", async () => {
+    it("has a compact Add paid leave button next to Add shift, shortened to Leave on a phone", async () => {
       renderPage();
 
       const button = await screen.findByRole("button", {
@@ -653,7 +665,13 @@ describe("ShiftsPage", () => {
         .getByRole("heading", { level: 1, name: "Shifts" })
         .closest("header") as HTMLElement;
       expect(header.contains(button)).toBe(true);
-      expect(button.className).toContain("max-sm:hidden");
+      expect(button.textContent).toContain("Leave");
+      expect(within(button).getByText("Add paid leave").className).toContain(
+        "max-sm:hidden",
+      );
+      expect(within(button).getByText("Leave").className).toContain(
+        "sm:hidden",
+      );
       expect(
         within(header).getByRole("button", { name: "Add shift" }),
       ).toBeDefined();

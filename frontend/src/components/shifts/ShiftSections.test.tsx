@@ -156,7 +156,7 @@ describe("ShiftSections", () => {
     render(
       <ShiftSections
         lists={makeLists()}
-        toolbarEnd={<button type="button">Extra</button>}
+        switcher={<button type="button">Extra</button>}
       />,
     );
 

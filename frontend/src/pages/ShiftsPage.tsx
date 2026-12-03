@@ -11,6 +11,7 @@ import { ShiftDialogContent } from "../components/shifts/ShiftDialogContent";
 import { ShiftSections } from "../components/shifts/ShiftSections";
 import { WeekView } from "../components/shifts/WeekView";
 import { Button } from "../components/ui/Button";
+import { Icon } from "../components/ui/Icon";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { useLoad } from "../hooks/useLoad";
 import { useToast } from "../hooks/useToast";
@@ -33,16 +34,18 @@ function toShiftInput(shift: Shift): ShiftInput {
   };
 }
 
-type View = "list" | "week";
+type View = "upcoming" | "history" | "week";
 
+// One switch for all three ways to look at shifts.
 const VIEW_OPTIONS = [
-  { value: "list", label: "List", icon: "list" },
-  { value: "week", label: "Week", icon: "calendar" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "history", label: "History" },
+  { value: "week", label: "Week" },
 ] as const;
 
 export function ShiftsPage() {
   const toast = useToast();
-  const [view, setView] = useState<View>("list");
+  const [view, setView] = useState<View>("upcoming");
   // Count shift and leave changes, so the week view knows what to fetch again.
   const [version, setVersion] = useState(0);
   const [leaveVersion, setLeaveVersion] = useState(0);
@@ -107,10 +110,11 @@ export function ShiftsPage() {
 
   const viewSwitch = (
     <SegmentedControl
-      label="View"
+      label="Show shifts"
       options={VIEW_OPTIONS}
       value={view}
       onChange={setView}
+      fillOnPhone
     />
   );
 
@@ -124,10 +128,13 @@ export function ShiftsPage() {
               <Button
                 size="compact"
                 variant="secondary"
-                className="max-sm:hidden"
+                aria-label="Add paid leave"
                 onClick={() => setIsAddLeaveOpen(true)}
               >
-                Add paid leave
+                <Icon name="sun" className="h-4 w-4" />
+                {/* Short on a phone, where the header is crowded. */}
+                <span className="max-sm:hidden">Add paid leave</span>
+                <span className="sm:hidden">Leave</span>
               </Button>
             )}
             <AddButton label="Add shift" onClick={() => setIsAddOpen(true)} />
@@ -136,10 +143,11 @@ export function ShiftsPage() {
       />
 
       <div>
-        {view === "list" ? (
+        {view !== "week" ? (
           <ShiftSections
             lists={lists}
-            toolbarEnd={viewSwitch}
+            tab={view}
+            switcher={viewSwitch}
             onEdit={setEditingShift}
             onDelete={setDeletingShift}
             onEditLeave={setEditingLeave}
@@ -149,7 +157,7 @@ export function ShiftsPage() {
           <WeekView
             version={version}
             leaveVersion={leaveVersion}
-            toolbarEnd={viewSwitch}
+            switcher={viewSwitch}
             jobs={loadedJobs}
             onEdit={setEditingShift}
             onDelete={setDeletingShift}
