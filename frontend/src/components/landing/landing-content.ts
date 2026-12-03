@@ -1,4 +1,5 @@
 import type { IconName } from "../ui/Icon";
+import { MINI_JOB_MONTHLY_LIMIT_EUROS } from "../../lib/mini-job";
 
 // All landing page copy and the example figures live here, so changing the
 // wording never means editing a component. Money stays a string, as in the API.
@@ -149,7 +150,7 @@ export const MINI_JOB_SPOTLIGHT = {
   lead: "Plan your shifts for the month and watch your planned earnings against the limit. The warning shows up while you can still change your plans.",
   caption: "Planned this month (example)",
   sliderLabel: "Try different planned earnings",
-  limit: 540,
+  limit: MINI_JOB_MONTHLY_LIMIT_EUROS,
   min: 100,
   max: 620,
   step: 10,
