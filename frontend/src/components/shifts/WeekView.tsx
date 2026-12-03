@@ -18,15 +18,18 @@ import {
   formatDateRange,
   formatDay,
   formatDuration,
+  formatTileDate,
   formatTimeRange,
 } from "../../lib/shift-format";
-import { totalsLine, totalsOf } from "../../lib/shift-groups";
 import type { Shift } from "../../lib/shifts-api";
 import { LoadBoundary } from "../LoadBoundary";
 import { PeriodNavigator } from "../PeriodNavigator";
+import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { STICKY_ON_PHONE } from "../ui/sticky-on-phone";
 import { WeekAgenda } from "./WeekAgenda";
+import { WeekDayStrip } from "./WeekDayStrip";
+import { WeekSummaryStrip } from "./WeekSummaryStrip";
 
 interface WeekViewProps {
   // Bumped by the page after a shift changes, so the week's shifts fetch
@@ -37,6 +40,8 @@ interface WeekViewProps {
   // The page's view switch, above the week.
   switcher?: ReactNode;
   onEdit: (shift: Shift) => void;
+  // Press an empty day to add a shift on it (the day columns only).
+  onAddShift?: (date: string) => void;
   // Only the phone agenda has a delete; the day columns open the shift to edit.
   onDelete?: (shift: Shift) => void;
   // The loaded jobs (null until known). The week's paid leave is only asked
@@ -58,22 +63,22 @@ function ShiftChip({
   shift: Shift;
   onEdit: (shift: Shift) => void;
 }) {
+  const color = jobColor(shift.jobId);
   return (
     <button
       type="button"
       aria-label={`Edit ${describeShift(shift)}`}
       onClick={() => onEdit(shift)}
       className={classNames(
-        "w-full rounded-control border border-l-4 border-border bg-surface px-2 py-1.5 text-left transition-colors hover:bg-neutral-soft",
-        jobColor(shift.jobId).edge,
+        "w-full rounded-control border-l-4 px-2 py-1.5 text-left transition hover:brightness-95 active:scale-[0.99]",
+        color.edge,
+        color.block,
       )}
     >
-      <span className="block text-sm font-semibold text-ink">
-        {shift.job.name}
-      </span>
-      <span className="block text-xs text-ink-muted">
+      <span className="block text-sm font-bold text-ink">
         {formatTimeRange(shift)}
       </span>
+      <span className="block text-xs text-ink-muted">{shift.job.name}</span>
       <span className="block text-xs font-semibold text-ink">
         {`${formatDuration(shift.workedMinutes)} · ${formatCents(shiftEarningsCents(shift))}`}
       </span>
@@ -137,6 +142,7 @@ function WeekGrid({
   today,
   onEdit,
   onEditLeave,
+  onAddShift,
 }: {
   shifts: Shift[];
   leave: Leave[];
@@ -144,66 +150,91 @@ function WeekGrid({
   today: string;
   onEdit: (shift: Shift) => void;
   onEditLeave?: (leave: Leave) => void;
+  onAddShift?: (date: string) => void;
 }) {
   const days = Array.from({ length: 7 }, (_, index) =>
     addDays(weekStart, index),
   );
-  const totals = totalsOf(shifts);
-  const leaveDays = leaveDaysInWeek(leave, weekStart);
 
   return (
-    <>
-      <p className="mb-3 text-center text-sm text-ink-muted">
-        {totalsLine(totals, leaveDays, { hideNoShifts: true })}
-      </p>
-      <ol className="grid grid-cols-7 gap-2">
-        {days.map((day) => {
-          const dayShifts = shifts
-            .filter((shift) => shift.date === day)
-            .sort((a, b) => a.startTime.localeCompare(b.startTime));
-          const dayLeave = leave.filter(
-            (entry) => leaveDaysIn(entry, day, day).length > 0,
-          );
-          return (
-            <li
-              key={day}
-              aria-current={day === today ? "date" : undefined}
-              className={classNames(
-                "min-h-48 min-w-0 rounded-card border bg-surface p-2",
-                day === today
-                  ? "border-accent ring-1 ring-accent"
-                  : "border-border",
-              )}
-            >
-              <h2 className="mb-2 text-xs font-bold tracking-wider text-ink-muted uppercase">
-                {formatDay(day)}
-              </h2>
-              {dayShifts.length === 0 && dayLeave.length === 0 ? (
+    <ol className="grid grid-cols-7 gap-2">
+      {days.map((day, index) => {
+        const dayShifts = shifts
+          .filter((shift) => shift.date === day)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime));
+        const dayLeave = leave.filter(
+          (entry) => leaveDaysIn(entry, day, day).length > 0,
+        );
+        const isEmpty = dayShifts.length === 0 && dayLeave.length === 0;
+        const isToday = day === today;
+        const { weekday, day: dayOfMonth } = formatTileDate(day);
+        return (
+          <li
+            key={day}
+            aria-current={isToday ? "date" : undefined}
+            className={classNames(
+              "group min-h-48 min-w-0 rounded-card border p-2",
+              isToday
+                ? "border-accent bg-surface ring-1 ring-accent"
+                : index >= 5
+                  ? "border-border bg-neutral-soft/50"
+                  : "border-border bg-surface",
+            )}
+          >
+            <h2 className="mb-2">
+              <span className="sr-only">{formatDay(day)}</span>
+              <span aria-hidden="true" className="flex items-center gap-2">
+                <span className="text-xs font-bold tracking-wider text-ink-muted uppercase">
+                  {weekday}
+                </span>
+                <span
+                  className={classNames(
+                    "grid h-8 w-8 place-items-center rounded-full text-lg font-bold",
+                    isToday ? "bg-accent text-on-accent" : "text-ink",
+                  )}
+                >
+                  {dayOfMonth}
+                </span>
+              </span>
+            </h2>
+            {isEmpty ? (
+              <>
                 <p className="text-xs text-ink-muted">No shifts</p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {dayShifts.map((shift) => (
-                    <li key={shift.id}>
-                      <ShiftChip shift={shift} onEdit={onEdit} />
-                    </li>
-                  ))}
-                  {dayLeave.map((entry) => (
-                    <li key={entry.id}>
-                      <LeaveBlock
-                        leave={entry}
-                        day={day}
-                        today={today}
-                        onEdit={onEditLeave}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </>
+                {onAddShift && (
+                  <button
+                    type="button"
+                    aria-label={`Add shift on ${formatDay(day)}`}
+                    onClick={() => onAddShift(day)}
+                    className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-control px-2 text-sm font-medium text-accent opacity-0 transition-opacity group-hover:opacity-100 hover:bg-accent-soft focus-visible:opacity-100 pointer-coarse:opacity-100"
+                  >
+                    <Icon name="plus" className="h-4 w-4" />
+                    Add
+                  </button>
+                )}
+              </>
+            ) : (
+              <ul className="space-y-1.5">
+                {dayShifts.map((shift) => (
+                  <li key={shift.id}>
+                    <ShiftChip shift={shift} onEdit={onEdit} />
+                  </li>
+                ))}
+                {dayLeave.map((entry) => (
+                  <li key={entry.id}>
+                    <LeaveBlock
+                      leave={entry}
+                      day={day}
+                      today={today}
+                      onEdit={onEditLeave}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -218,6 +249,7 @@ export function WeekView({
   switcher,
   onEdit,
   onDelete,
+  onAddShift,
   jobs = null,
   onEditLeave,
   onDeleteLeave,
@@ -231,38 +263,65 @@ export function WeekView({
     <section aria-label="Week view">
       <div className={STICKY_ON_PHONE}>
         <div className="mb-4 flex max-sm:mb-2">{switcher}</div>
-        <PeriodNavigator
-          className="mb-2 max-sm:mb-0"
-          label={formatDateRange(week.weekStart, week.weekEnd)}
-          unit="week"
-          onPrevious={week.previousWeek}
-          onNext={week.nextWeek}
-        />
+        <div className="flex items-center gap-2">
+          <PeriodNavigator
+            className="mb-2 flex-1 max-sm:mb-0"
+            label={formatDateRange(week.weekStart, week.weekEnd)}
+            unit="week"
+            onPrevious={week.previousWeek}
+            onNext={week.nextWeek}
+          />
+          {!week.isCurrentWeek && (
+            <Button
+              variant="secondary"
+              size="compact"
+              className="mb-2 max-sm:mb-0"
+              onClick={week.goToToday}
+            >
+              Today
+            </Button>
+          )}
+        </div>
       </div>
       <LoadBoundary state={week.state} noun="your shifts">
-        {(shifts) =>
-          isPhone ? (
-            <WeekAgenda
+        {(shifts) => (
+          <>
+            <WeekSummaryStrip
               shifts={shifts}
-              leave={leave}
-              weekStart={week.weekStart}
-              today={week.today}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              onEditLeave={onEditLeave}
-              onDeleteLeave={onDeleteLeave}
+              now={week.now}
+              leaveDays={leaveDaysInWeek(leave, week.weekStart)}
             />
-          ) : (
-            <WeekGrid
-              shifts={shifts}
-              leave={leave}
-              weekStart={week.weekStart}
-              today={week.today}
-              onEdit={onEdit}
-              onEditLeave={onEditLeave}
-            />
-          )
-        }
+            {isPhone ? (
+              <>
+                <WeekDayStrip
+                  weekStart={week.weekStart}
+                  today={week.today}
+                  shifts={shifts}
+                />
+                <WeekAgenda
+                  shifts={shifts}
+                  leave={leave}
+                  weekStart={week.weekStart}
+                  today={week.today}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                  onEditLeave={onEditLeave}
+                  onDeleteLeave={onDeleteLeave}
+                />
+              </>
+            ) : (
+              <WeekGrid
+                shifts={shifts}
+                leave={leave}
+                weekStart={week.weekStart}
+                today={week.today}
+                onEdit={onEdit}
+                onEditLeave={onEditLeave}
+                onAddShift={onAddShift}
+              />
+            )}
+          </>
+        )}
       </LoadBoundary>
     </section>
   );

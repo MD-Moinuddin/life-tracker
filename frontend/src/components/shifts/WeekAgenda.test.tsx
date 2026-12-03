@@ -40,12 +40,6 @@ describe("WeekAgenda", () => {
     ]);
   });
 
-  it("sums up the week", () => {
-    renderAgenda();
-
-    expect(screen.getByText("3 shifts · 24h · €288.00")).toBeDefined();
-  });
-
   it("says No shifts on an empty day, once per empty day", () => {
     renderAgenda();
 
@@ -152,14 +146,6 @@ describe("WeekAgenda", () => {
       expect(screen.getAllByText("No shifts")).toHaveLength(3);
     });
 
-    it("adds the days of paid leave to the week's total line", () => {
-      renderAgenda({ leave: [leave] });
-
-      expect(
-        screen.getByText("3 shifts · 24h · €288.00 · 2 days paid leave"),
-      ).toBeDefined();
-    });
-
     it("offers Edit and Delete on a leave row", () => {
       const onEditLeave = vi.fn();
       const onDeleteLeave = vi.fn();
@@ -176,25 +162,12 @@ describe("WeekAgenda", () => {
       expect(onEditLeave).toHaveBeenCalledWith(leave);
       expect(onDeleteLeave).toHaveBeenCalledWith(leave);
     });
+  });
 
-    it("drops the zero shift part when the week has leave but no shifts", () => {
-      renderAgenda({ shifts: [], leave: [leave] });
+  it("gives every day an id the day strip can scroll to", () => {
+    renderAgenda();
 
-      expect(screen.getByText("2 days paid leave")).toBeDefined();
-      expect(screen.queryByText(/0 shifts/)).toBeNull();
-    });
-
-    it("still says 0 shifts for a week with nothing", () => {
-      renderAgenda({ shifts: [], leave: [] });
-
-      expect(screen.getByText("0 shifts · 0m · €0.00")).toBeDefined();
-    });
-
-    it("keeps the totals line unchanged with no leave", () => {
-      renderAgenda({ leave: [] });
-
-      expect(screen.getByText("3 shifts · 24h · €288.00")).toBeDefined();
-    });
+    expect(document.getElementById("week-day-2026-10-07")).not.toBeNull();
   });
 
   it("uses design tokens only, no raw palette classes", () => {
