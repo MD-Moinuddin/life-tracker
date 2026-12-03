@@ -17,11 +17,29 @@ export interface ShiftWeek extends ShiftTotals {
   shifts: Shift[];
 }
 
+// The money is rounded once per job from that job's total minutes, the same
+// rule as the Summary, so a list and the Summary never differ by a cent. A
+// single row still shows its own rounded amount, so the rows of a long list can
+// be a cent off the total, never the other way round.
 export function totalsOf(shifts: Shift[]): ShiftTotals {
+  const byJob = new Map<string, { job: Shift["job"]; minutes: number }>();
+  for (const shift of shifts) {
+    const entry = byJob.get(shift.job.id);
+    if (entry) {
+      entry.minutes += shift.workedMinutes;
+    } else {
+      byJob.set(shift.job.id, { job: shift.job, minutes: shift.workedMinutes });
+    }
+  }
+  const jobs = [...byJob.values()];
   return {
     count: shifts.length,
-    minutes: shifts.reduce((sum, shift) => sum + shift.workedMinutes, 0),
-    cents: shifts.reduce((sum, shift) => sum + shiftEarningsCents(shift), 0),
+    minutes: jobs.reduce((sum, { minutes }) => sum + minutes, 0),
+    cents: jobs.reduce(
+      (sum, { job, minutes }) =>
+        sum + shiftEarningsCents({ job, workedMinutes: minutes }),
+      0,
+    ),
   };
 }
 
