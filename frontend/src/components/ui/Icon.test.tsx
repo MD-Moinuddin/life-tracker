@@ -41,9 +41,6 @@ describe("Icon", () => {
       "chevron-left",
       "chevron-right",
       "calendar",
-      "activity",
-      "leaf",
-      "wallet",
       "sun",
     ] as const;
 

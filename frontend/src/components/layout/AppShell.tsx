@@ -9,6 +9,7 @@ import { useAuthStore } from "../../store/auth-store";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/Icon";
 import { AccountMenu } from "./AccountMenu";
+import { AppFooter } from "./AppFooter";
 import { BrandLink } from "./BrandLink";
 import { DemoBanner } from "./DemoBanner";
 
@@ -123,14 +124,14 @@ export function AppShell({ children }: AppShellProps) {
           />
         </div>
       </header>
-      {/* Below md the bottom bar covers the end of the page, so the page ends
-          above it. */}
-      <main
-        id="main-content"
-        className="mx-auto max-w-6xl px-4 py-8 max-md:pb-[calc(var(--spacing-tabbar)+2rem)] sm:px-6"
-      >
+      <main id="main-content" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {children}
       </main>
+      {/* Below md the bottom bar covers the end of the page, so the footer
+          ends above it. */}
+      <div className="mt-8 max-md:pb-tabbar">
+        <AppFooter />
+      </div>
     </div>
   );
 }
