@@ -102,3 +102,61 @@ describe("light colour scheme", () => {
     expect(indexHtml).toContain('<meta name="color-scheme" content="light" />');
   });
 });
+
+// A colour at some opacity over a solid background, as the browser draws it.
+function blend(top: string, alpha: number, bottom: string): string {
+  const mix = (start: number) => {
+    const a = parseInt(top.slice(start, start + 2), 16);
+    const b = parseInt(bottom.slice(start, start + 2), 16);
+    return Math.round(a * alpha + b * (1 - alpha))
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${mix(1)}${mix(3)}${mix(5)}`;
+}
+
+describe("shift blocks tinted in the job colour", () => {
+  // The week board fills a block with the job colour at 10% over the surface,
+  // and writes the time and money in ink and the job name in ink-muted.
+  it.each([1, 2, 3, 4, 5, 6])(
+    "keep ink and ink-muted readable on job-%i (4.5:1)",
+    (n) => {
+      const tint = blend(color(`job-${n}`), 0.1, color("surface"));
+      expect(contrastRatio(color("ink"), tint)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(color("ink-muted"), tint)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    },
+  );
+
+  it("keep ink-muted readable on the tinted weekend columns (4.5:1)", () => {
+    const weekend = blend(color("neutral-soft"), 0.5, color("surface"));
+    expect(contrastRatio(color("ink-muted"), weekend)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+});
+
+describe("the focus ring", () => {
+  const indexCss = readFileSync(join(__dirname, "..", "index.css"), "utf8");
+
+  it("is 3px wide, in the accent colour", () => {
+    expect(indexCss).toMatch(
+      /:focus-visible\s*\{\s*outline:\s*3px solid var\(--color-accent\)/,
+    );
+  });
+
+  it("is visible against the page and the surface (3:1)", () => {
+    expect(
+      contrastRatio(color("accent"), color("page")),
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      contrastRatio(color("accent"), color("surface")),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("is switched off for no one, and motion is cut for those who ask", () => {
+    expect(indexCss).toContain("prefers-reduced-motion: reduce");
+    expect(indexCss).not.toMatch(/outline:\s*none/);
+  });
+});

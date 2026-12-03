@@ -86,7 +86,7 @@ describe("ShiftRow", () => {
   it("marks the job with its colour on the left edge", () => {
     renderRow();
 
-    expect(screen.getByRole("listitem").className).toMatch(/border-job-\d/);
+    expect(screen.getByRole("listitem").className).toMatch(/border-l-job-\d/);
   });
 
   it("highlights the next shift", () => {
