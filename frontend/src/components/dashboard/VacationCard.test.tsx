@@ -55,7 +55,9 @@ describe("VacationCard", () => {
         name: "40h taken, 28h planned, 12h left of 80h",
       }),
     ).toBeDefined();
-    expect(card.getByText("Next: 28 Dec to 29 Dec")).toBeDefined();
+    expect(
+      card.getByText("40h taken · 28h planned · Next: 28 Dec to 29 Dec"),
+    ).toBeDefined();
     fireEvent.click(card.getByRole("button", { name: "Add paid leave" }));
     expect(onAddLeave).toHaveBeenCalledTimes(1);
   });
@@ -63,11 +65,16 @@ describe("VacationCard", () => {
   it("says when nothing is planned", () => {
     render(
       <VacationCard
-        rows={[{ job: job(), balance: balance() }]}
+        rows={[
+          {
+            job: job(),
+            balance: balance({ plannedMinutes: 0, leftMinutes: 2400 }),
+          },
+        ]}
         onAddLeave={vi.fn()}
       />,
     );
-    expect(screen.getByText("Nothing planned")).toBeDefined();
+    expect(screen.getByText("40h taken · Nothing planned")).toBeDefined();
   });
 
   it("shows a compact row per job and one add action for several jobs", () => {
@@ -94,7 +101,11 @@ describe("VacationCard", () => {
     expect(within(items[0]!).getByText("12h left of 80h")).toBeDefined();
     expect(within(items[1]!).getByText("Shop")).toBeDefined();
     expect(within(items[1]!).getByText("5h left of 40h")).toBeDefined();
-    expect(within(items[1]!).getByText("Next: 28 Dec to 29 Dec")).toBeDefined();
+    expect(
+      within(items[1]!).getByText(
+        "40h taken · 28h planned · Next: 28 Dec to 29 Dec",
+      ),
+    ).toBeDefined();
     expect(
       screen.getAllByRole("button", { name: "Add paid leave" }),
     ).toHaveLength(1);

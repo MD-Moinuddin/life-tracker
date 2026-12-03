@@ -35,6 +35,15 @@ function nextText(next: Leave | undefined) {
     : "Nothing planned";
 }
 
+// What the bar shows, in words: "90h taken · Nothing planned".
+function usedText(balance: VacationBalance, next: Leave | undefined) {
+  const planned =
+    balance.plannedMinutes > 0
+      ? ` · ${formatDuration(balance.plannedMinutes)} planned`
+      : "";
+  return `${formatDuration(balance.takenMinutes)} taken${planned} · ${nextText(next)}`;
+}
+
 // Taken and planned leave against the allowance. It never grows past its box,
 // and its label carries every figure in words.
 function VacationBar({ balance }: { balance: VacationBalance }) {
@@ -93,7 +102,9 @@ function SingleJob({ row }: { row: VacationRow }) {
         </small>
       </p>
       <VacationBar balance={balance} />
-      <p className="mt-1 text-sm text-ink-muted">{nextText(row.next)}</p>
+      <p className="mt-1 text-sm text-ink-muted">
+        {usedText(balance, row.next)}
+      </p>
       {isOver && (
         <p className="mt-1 text-sm">
           <OverBy minutes={-balance.leftMinutes} />
@@ -121,7 +132,9 @@ function JobRows({ rows }: { rows: VacationRow[] }) {
               )}
             </p>
             <VacationBar balance={balance} />
-            <p className="mt-1 text-sm text-ink-muted">{nextText(row.next)}</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              {usedText(balance, row.next)}
+            </p>
           </li>
         );
       })}

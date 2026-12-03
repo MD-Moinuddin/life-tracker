@@ -59,7 +59,7 @@ describe("paid vacation copy", () => {
     );
 
     expect(phone?.description).toBe(
-      "A list or a week view, a bottom tab bar and a floating button, so you can log a shift in seconds.",
+      "A list or a week view and a bottom tab bar, so you can log a shift in seconds.",
     );
   });
 

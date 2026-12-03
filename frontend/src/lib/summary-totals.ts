@@ -26,6 +26,27 @@ export const plannedWithLeave = (figures: {
   leave: { plannedAmount: string };
 }) => addAmounts(figures.plannedAmount, figures.leave.plannedAmount);
 
+// What is left of the plan: the total minus what is earned, in whole cents, so
+// "earned so far" and "still to come" always add up to "total planned".
+export const stillToComeWithLeave = (figures: {
+  earnedAmount: string;
+  plannedAmount: string;
+  leave: { earnedAmount: string; plannedAmount: string };
+}) =>
+  (
+    (toCents(plannedWithLeave(figures)) - toCents(earnedWithLeave(figures))) /
+    100
+  ).toFixed(2);
+
+export const stillToComeMinutesWithLeave = (figures: {
+  earnedMinutes: number;
+  plannedMinutes: number;
+  leave: { earnedMinutes: number; plannedMinutes: number };
+}) =>
+  figures.plannedMinutes +
+  figures.leave.plannedMinutes -
+  (figures.earnedMinutes + figures.leave.earnedMinutes);
+
 // True when a Summary row (or the totals) has paid leave planned in the
 // period. Its leave figures only show then, so a row without leave looks
 // exactly as it did before.

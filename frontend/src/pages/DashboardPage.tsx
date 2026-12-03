@@ -103,17 +103,12 @@ export function DashboardPage() {
         subtitle={formatLongDate(today)}
         action={
           hasJobs && !isGettingStarted ? (
-            <AddButton
-              label="Add shift"
-              floating
-              onClick={() => setIsAddOpen(true)}
-            />
+            <AddButton label="Add shift" onClick={() => setIsAddOpen(true)} />
           ) : undefined
         }
       />
 
-      {/* Room at the bottom of a phone for the floating Add shift button. */}
-      <div className="max-sm:pb-20">
+      <div>
         {isGettingStarted ? (
           <GetStartedCard
             hasJobs={hasJobs}

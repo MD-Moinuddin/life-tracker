@@ -47,9 +47,11 @@ describe("the demo, through the real pages", () => {
     renderDemoAt("/dashboard");
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Today" }),
+      await screen.findByRole("heading", { level: 2, name: "Coming up" }),
     ).toBeDefined();
-    expect(await screen.findByText(/earned · .* finished/)).toBeDefined();
+    expect(
+      await screen.findByText(/earned so far · .* finished/),
+    ).toBeDefined();
     expect(screen.getByRole("region", { name: "Demo mode" })).toBeDefined();
   });
 
@@ -177,14 +179,14 @@ describe("the demo, through the real pages", () => {
 
   it("never touches the network", async () => {
     renderDemoAt("/dashboard");
-    await screen.findByRole("heading", { level: 2, name: "Today" });
+    await screen.findByRole("heading", { level: 2, name: "Coming up" });
 
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("has no accessibility violations on the Dashboard", async () => {
     const { container } = renderDemoAt("/dashboard");
-    await screen.findByRole("heading", { level: 2, name: "Today" });
+    await screen.findByRole("heading", { level: 2, name: "Coming up" });
 
     expect((await axe(container)).violations).toHaveLength(0);
   });

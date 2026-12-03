@@ -130,17 +130,12 @@ export function ShiftsPage() {
                 Add paid leave
               </Button>
             )}
-            <AddButton
-              label="Add shift"
-              floating
-              onClick={() => setIsAddOpen(true)}
-            />
+            <AddButton label="Add shift" onClick={() => setIsAddOpen(true)} />
           </div>
         }
       />
 
-      {/* Room at the bottom of a phone for the floating Add shift button. */}
-      <div className="max-sm:pb-20">
+      <div>
         {view === "list" ? (
           <ShiftSections
             lists={lists}
