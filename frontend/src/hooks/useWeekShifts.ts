@@ -17,8 +17,10 @@ export function useWeekShifts(
   jobs: readonly TrackableJob[] | null = null,
   leaveVersion = 0,
 ) {
-  const [today] = useState(() => localNow().slice(0, 10));
-  const [weekStart, setWeekStart] = useState(() => weekBounds(today).from);
+  const [now] = useState(() => localNow());
+  const today = now.slice(0, 10);
+  const currentWeekStart = weekBounds(today).from;
+  const [weekStart, setWeekStart] = useState(currentWeekStart);
 
   const load = useCallback(async () => {
     const page = await listShifts({
@@ -52,10 +54,13 @@ export function useWeekShifts(
 
   return {
     today,
+    now,
     state,
     leave: leave.state,
     weekStart,
     weekEnd,
+    isCurrentWeek: weekStart === currentWeekStart,
+    goToToday: () => setWeekStart(currentWeekStart),
     previousWeek: () => setWeekStart((current) => addDays(current, -7)),
     nextWeek: () => setWeekStart((current) => addDays(current, 7)),
   };

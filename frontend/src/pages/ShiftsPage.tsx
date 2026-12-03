@@ -50,6 +50,8 @@ export function ShiftsPage() {
   const [version, setVersion] = useState(0);
   const [leaveVersion, setLeaveVersion] = useState(0);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  // The day an empty week column was pressed on; the shift starts there.
+  const [addDate, setAddDate] = useState<string | undefined>(undefined);
   const [editingShift, setEditingShift] = useState<Shift | null>(null);
   const [deletingShift, setDeletingShift] = useState<Shift | null>(null);
   const [isAddLeaveOpen, setIsAddLeaveOpen] = useState(false);
@@ -77,7 +79,7 @@ export function ShiftsPage() {
 
   async function handleCreate(values: ShiftInput) {
     await createShift(values);
-    setIsAddOpen(false);
+    closeAdd();
     reloadShifts();
     toast.show("Shift added");
   }
@@ -101,6 +103,11 @@ export function ShiftsPage() {
     setDeletingLeave(null);
     reloadLeaveAndShifts();
     toast.show("Paid leave deleted");
+  }
+
+  function closeAdd() {
+    setIsAddOpen(false);
+    setAddDate(undefined);
   }
 
   function closeLeaveDialog() {
@@ -159,6 +166,10 @@ export function ShiftsPage() {
             leaveVersion={leaveVersion}
             switcher={viewSwitch}
             jobs={loadedJobs}
+            onAddShift={(date) => {
+              setAddDate(date);
+              setIsAddOpen(true);
+            }}
             onEdit={setEditingShift}
             onDelete={setDeletingShift}
             onEditLeave={setEditingLeave}
@@ -167,17 +178,14 @@ export function ShiftsPage() {
         )}
       </div>
 
-      <Modal
-        open={isAddOpen}
-        title="Add a shift"
-        onClose={() => setIsAddOpen(false)}
-      >
+      <Modal open={isAddOpen} title="Add a shift" onClose={closeAdd}>
         {isAddOpen && (
           <ShiftDialogContent
             jobs={jobs.state}
+            defaultDate={addDate}
             submitLabel="Add shift"
             onSubmit={handleCreate}
-            onClose={() => setIsAddOpen(false)}
+            onClose={closeAdd}
           />
         )}
       </Modal>

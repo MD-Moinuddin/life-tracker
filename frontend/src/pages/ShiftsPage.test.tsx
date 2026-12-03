@@ -282,6 +282,24 @@ describe("ShiftsPage", () => {
     });
   });
 
+  it("adds a shift on the day of an empty week column", async () => {
+    mockShifts([]);
+    renderPage();
+    await screen.findByText("No upcoming shifts.");
+    fireEvent.click(screen.getByRole("button", { name: "Week" }));
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add shift on Thu 8 Oct" }),
+    );
+
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Add a shift" }),
+    );
+    expect((dialog.getByLabelText("Date") as HTMLInputElement).value).toBe(
+      "2026-10-08",
+    );
+  });
+
   it("edits a shift from the week view and fetches the week again", async () => {
     mockShifts([future]);
     vi.mocked(updateShift).mockResolvedValue(future);
