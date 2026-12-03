@@ -26,16 +26,16 @@ export function SummaryTable({ summary }: SummaryTableProps) {
       <thead>
         <tr>
           <HeaderCell>Job</HeaderCell>
-          <HeaderCell align="right">Earned hours</HeaderCell>
-          <HeaderCell align="right">Earned</HeaderCell>
+          <HeaderCell align="right">Hours earned so far</HeaderCell>
+          <HeaderCell align="right">Earned so far</HeaderCell>
           {withLeave && (
             <>
               <HeaderCell align="right">Paid leave taken (hours)</HeaderCell>
               <HeaderCell align="right">Paid leave taken</HeaderCell>
             </>
           )}
-          <HeaderCell align="right">Planned hours</HeaderCell>
-          <HeaderCell align="right">Planned</HeaderCell>
+          <HeaderCell align="right">Total planned hours</HeaderCell>
+          <HeaderCell align="right">Total planned</HeaderCell>
         </tr>
       </thead>
       <tbody>

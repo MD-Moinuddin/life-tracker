@@ -567,7 +567,7 @@ describe("accessibility", () => {
     await screen.findByRole("list", { name: /Earnings by job/ });
     expect((await axe(container)).violations).toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    fireEvent.click(screen.getByRole("button", { name: "View as table" }));
     await screen.findByRole("table");
     expect((await axe(container)).violations).toHaveLength(0);
   });
@@ -593,7 +593,7 @@ describe("accessibility", () => {
     expect(screen.getAllByText("40h taken").length).toBeGreaterThan(0);
     expect((await axe(container)).violations).toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    fireEvent.click(screen.getByRole("button", { name: "View as table" }));
     await screen.findByRole("columnheader", { name: "Paid leave taken" });
     expect((await axe(container)).violations).toHaveLength(0);
   });

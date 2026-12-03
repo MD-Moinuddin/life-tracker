@@ -45,7 +45,7 @@ function summaryOf(...jobs: SummaryJob[]): Summary {
 }
 
 describe("SummaryJobCards", () => {
-  it("shows a labelled card per job with earned and planned figures", () => {
+  it("shows a labelled card per job with earned so far and still to come", () => {
     render(<SummaryJobCards summary={summaryOf(cafe, restaurant)} />);
 
     const list = screen.getByRole("list", {
@@ -55,11 +55,28 @@ describe("SummaryJobCards", () => {
     expect(items).toHaveLength(2);
     const first = within(items[0] as HTMLElement);
     expect(first.getByText("Cafe")).toBeDefined();
+    expect(first.getByText("earned so far")).toBeDefined();
     expect(first.getByText("€84.00")).toBeDefined();
-    expect(first.getByText("€241.50")).toBeDefined();
-    expect(first.getByText("17h 15m")).toBeDefined();
-    expect(first.getByText("35% of planned hours done")).toBeDefined();
+    expect(first.getByText("still to come")).toBeDefined();
+    // 241.50 planned - 84.00 earned, and 17h 15m - 6h.
+    expect(first.getByText("€157.50")).toBeDefined();
+    expect(first.getByText("11h 15m")).toBeDefined();
+    expect(first.queryByText(/of planned hours done/)).toBeNull();
     expect(first.getByText("48% of your earnings")).toBeDefined();
+  });
+
+  it("leaves the share of earnings out when only one job has earned", () => {
+    render(
+      <SummaryJobCards
+        summary={summaryOf(cafe, {
+          ...restaurant,
+          earnedMinutes: 0,
+          earnedAmount: "0.00",
+        })}
+      />,
+    );
+
+    expect(screen.queryByText(/of your earnings/)).toBeNull();
   });
 
   it("gives each card its job colour as the left edge", () => {
@@ -135,14 +152,15 @@ describe("SummaryJobCards", () => {
       ).toBeNull();
     });
 
-    it("labels worked pay as Worked and plans leave with it", () => {
+    it("labels worked pay as worked so far, and counts the leave in what is still to come", () => {
       render(<SummaryJobCards summary={summaryOf(cafeWithLeave)} />);
 
       const card = within(screen.getByRole("listitem"));
-      expect(card.getByText("Worked")).toBeDefined();
+      expect(card.getByText("Worked so far")).toBeDefined();
       expect(card.getByText("€504.00")).toBeDefined();
-      expect(card.getByText("€1,064.00")).toBeDefined();
-      expect(card.getByText("76h")).toBeDefined();
+      // All the planned pay and hours are earned, leave included.
+      expect(card.getByText("€0.00")).toBeDefined();
+      expect(card.getByText("0m")).toBeDefined();
     });
 
     it("shows what is still planned when only part of the leave is taken", () => {

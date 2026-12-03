@@ -5,7 +5,6 @@ import { PeriodNavigator } from "../PeriodNavigator";
 import { Button } from "../ui/Button";
 import { STICKY_ON_PHONE } from "../ui/sticky-on-phone";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { SUMMARY_LAYOUTS } from "./summary-layout";
 import type { SummaryLayout } from "./summary-layout";
 
 interface SummaryControlsProps {
@@ -68,14 +67,14 @@ export function SummaryControls({
           onNext={onNext}
         />
         {/* One layout on a phone, so the choice is for wider screens. */}
-        <div className="max-sm:hidden">
-          <SegmentedControl
-            label="Layout"
-            options={SUMMARY_LAYOUTS}
-            value={layout}
-            onChange={onLayoutChange}
-          />
-        </div>
+        <Button
+          variant="ghost"
+          size="compact"
+          className="max-sm:hidden"
+          onClick={() => onLayoutChange(layout === "cards" ? "table" : "cards")}
+        >
+          {layout === "cards" ? "View as table" : "View as cards"}
+        </Button>
       </div>
     </div>
   );
