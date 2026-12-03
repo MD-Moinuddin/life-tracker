@@ -1,7 +1,5 @@
 import { useCallback, useState } from "react";
 import { AddButton } from "../components/AddButton";
-import { ComingSoonRow } from "../components/dashboard/ComingSoonRow";
-import type { ComingSoonItem } from "../components/dashboard/ComingSoonRow";
 import { GetStartedCard } from "../components/dashboard/GetStartedCard";
 import { NextUpCard } from "../components/dashboard/NextUpCard";
 import {
@@ -34,12 +32,6 @@ import { formatLongDate } from "../lib/shift-format";
 import { createShift } from "../lib/shifts-api";
 import type { ShiftInput } from "../lib/shifts-api";
 import { useAuthStore } from "../store/auth-store";
-
-const COMING_SOON: ComingSoonItem[] = [
-  { icon: "activity", title: "Fitness" },
-  { icon: "leaf", title: "Nutrition" },
-  { icon: "wallet", title: "Finance" },
-];
 
 export function DashboardPage() {
   const user = useAuthStore((state) => state.user);
@@ -150,7 +142,6 @@ export function DashboardPage() {
             )}
           </div>
         )}
-        <ComingSoonRow items={COMING_SOON} />
       </div>
 
       <Modal

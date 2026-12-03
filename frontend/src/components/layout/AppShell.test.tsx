@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { axe } from "jest-axe";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -148,12 +149,31 @@ describe("AppShell phone navigation", () => {
     expect(link.parentElement?.className).toContain("max-md:flex-1");
   });
 
-  it("ends the page above the bar", () => {
+  it("ends the page, footer included, above the bar", () => {
     renderAt("/dashboard");
 
-    expect(screen.getByRole("main").className).toContain(
-      "max-md:pb-[calc(var(--spacing-tabbar)+2rem)]",
+    expect(screen.getByRole("contentinfo").parentElement?.className).toContain(
+      "max-md:pb-tabbar",
     );
+  });
+
+  it("keeps the footer at the bottom of the window when the page is short", () => {
+    const { container } = renderAt("/dashboard");
+
+    expect((container.firstElementChild as HTMLElement).className).toContain(
+      "flex min-h-screen flex-col",
+    );
+    expect(screen.getByRole("main").className).toContain("flex-1");
+  });
+
+  it("shows the footer after the page content", () => {
+    renderAt("/dashboard");
+
+    const main = screen.getByRole("main");
+    const footer = screen.getByRole("contentinfo");
+    expect(
+      main.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 
@@ -161,14 +181,16 @@ describe("AppShell layout", () => {
   it("shows the brand and the page content", () => {
     renderAt("/dashboard");
 
-    expect(screen.getByText("Life Tracker")).toBeDefined();
+    const header = screen.getByRole("banner");
+    expect(within(header).getByText("Life Tracker")).toBeDefined();
     expect(screen.getByText("content")).toBeDefined();
   });
 
   it("links the brand to the dashboard", () => {
     renderAt("/shifts");
 
-    const brand = screen.getByRole("link", { name: "Life Tracker" });
+    const header = screen.getByRole("banner");
+    const brand = within(header).getByRole("link", { name: "Life Tracker" });
     expect(brand.getAttribute("href")).toBe("/dashboard");
   });
 

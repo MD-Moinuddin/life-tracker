@@ -166,19 +166,14 @@ describe("DashboardPage", () => {
     expect(listShifts).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the planned modules as quiet chips, not cards", async () => {
+  it("has no Coming soon row", async () => {
     renderPage();
     await screen.findByText("€96.00");
 
-    const soon = screen.getByRole("region", { name: "Coming soon" });
-    expect(
-      within(soon)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["Fitness", "Nutrition", "Finance"]);
+    expect(screen.queryByText("Coming soon")).toBeNull();
   });
 
-  it("still shows the greeting and the chips when the week cannot be loaded", async () => {
+  it("still shows the greeting when the week cannot be loaded", async () => {
     vi.mocked(getSummary).mockRejectedValue(new Error("network down"));
     renderPage();
 
@@ -186,7 +181,6 @@ describe("DashboardPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Good evening, Md" }),
     ).toBeDefined();
-    expect(screen.getByRole("region", { name: "Coming soon" })).toBeDefined();
   });
 
   it("floats the Add shift button on a phone", async () => {
@@ -386,7 +380,6 @@ describe("DashboardPage", () => {
         screen.queryByRole("region", { name: "Paid vacation" }),
       ).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
-      expect(screen.getByRole("region", { name: "Coming soon" })).toBeDefined();
     });
 
     it("books leave from the card and reloads the leave", async () => {

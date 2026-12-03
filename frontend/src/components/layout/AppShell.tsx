@@ -9,6 +9,7 @@ import { useAuthStore } from "../../store/auth-store";
 import { Icon } from "../ui/Icon";
 import type { IconName } from "../ui/Icon";
 import { AccountMenu } from "./AccountMenu";
+import { AppFooter } from "./AppFooter";
 import { BrandLink } from "./BrandLink";
 import { DemoBanner } from "./DemoBanner";
 
@@ -72,7 +73,7 @@ export function AppShell({ children }: AppShellProps) {
   const isDemo = user?.isDemo === true;
 
   return (
-    <div className="min-h-screen bg-page">
+    <div className="flex min-h-screen flex-col bg-page">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-on-accent"
@@ -123,14 +124,18 @@ export function AppShell({ children }: AppShellProps) {
           />
         </div>
       </header>
-      {/* Below md the bottom bar covers the end of the page, so the page ends
-          above it. */}
+      {/* flex-1 pushes the footer to the bottom of the window on short pages. */}
       <main
         id="main-content"
-        className="mx-auto max-w-6xl px-4 py-8 max-md:pb-[calc(var(--spacing-tabbar)+2rem)] sm:px-6"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6"
       >
         {children}
       </main>
+      {/* Below md the bottom bar covers the end of the page, so the footer
+          ends above it. */}
+      <div className="mt-8 max-md:pb-tabbar">
+        <AppFooter />
+      </div>
     </div>
   );
 }
