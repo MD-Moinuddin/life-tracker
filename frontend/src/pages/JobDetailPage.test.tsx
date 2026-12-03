@@ -7,7 +7,8 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listJobs } from "../lib/jobs-api";
+import { ApiError } from "../lib/api-client";
+import { deleteJob, listJobs, updateJob } from "../lib/jobs-api";
 import type { JobWithShiftCount } from "../lib/jobs-api";
 import { deleteLeave, listLeave, updateLeave } from "../lib/leave-api";
 import type { Leave } from "../lib/leave-api";
@@ -16,7 +17,11 @@ import { ToastProvider } from "../components/ui/ToastProvider";
 import { makeLeave, makeShift, noVacation } from "../test/fixtures";
 import { JobDetailPage } from "./JobDetailPage";
 
-vi.mock("../lib/jobs-api", () => ({ listJobs: vi.fn() }));
+vi.mock("../lib/jobs-api", () => ({
+  listJobs: vi.fn(),
+  updateJob: vi.fn(),
+  deleteJob: vi.fn(),
+}));
 vi.mock("../lib/shifts-api", () => ({ listShifts: vi.fn() }));
 vi.mock("../lib/leave-api", () => ({
   listLeave: vi.fn(),
@@ -70,6 +75,7 @@ function renderPage(path = "/jobs/job-1") {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/jobs/:id" element={<JobDetailPage />} />
+          <Route path="/jobs" element={<p>The jobs list</p>} />
         </Routes>
       </MemoryRouter>
     </ToastProvider>,
@@ -553,5 +559,189 @@ describe("JobDetailPage paid vacation", () => {
 
     await screen.findByRole("region", { name: "Paid vacation balance" });
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  describe("editing and deleting the job", () => {
+    beforeEach(() => {
+      vi.mocked(listJobs).mockResolvedValue([warehouse]);
+      vi.mocked(listShifts).mockResolvedValue({
+        items: [],
+        total: 0,
+        limit: 500,
+        offset: 0,
+      });
+      vi.mocked(listLeave).mockResolvedValue([]);
+    });
+
+    it("names the monthly limit next to a mini-job only", async () => {
+      vi.mocked(listJobs).mockResolvedValue([
+        { ...warehouse, type: "mini_job" },
+      ]);
+      renderPage();
+
+      expect(await screen.findByText("limit €540 a month")).toBeDefined();
+    });
+
+    it("shows no limit for a part-time job", async () => {
+      renderPage();
+      await screen.findByRole("heading", { level: 1, name: "Warehouse" });
+
+      expect(screen.queryByText(/limit/)).toBeNull();
+    });
+
+    it("edits the job in a dialog and shows the new rate", async () => {
+      vi.mocked(updateJob).mockResolvedValue({
+        ...warehouse,
+        hourlyRate: "13.50",
+      });
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Edit job" }));
+
+      const dialog = screen.getByRole("dialog", { name: "Edit job" });
+      expect(
+        (within(dialog).getByLabelText("Name") as HTMLInputElement).value,
+      ).toBe("Warehouse");
+      vi.mocked(listJobs).mockResolvedValue([
+        { ...warehouse, hourlyRate: "13.50" },
+      ]);
+      fireEvent.change(within(dialog).getByLabelText("Hourly rate"), {
+        target: { value: "13,5" },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Save changes" }),
+      );
+
+      await waitFor(() =>
+        expect(updateJob).toHaveBeenCalledWith(
+          "job-1",
+          expect.objectContaining({ hourlyRate: "13.5" }),
+        ),
+      );
+      expect(await screen.findByText("€13.50 / hour")).toBeDefined();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("keeps the vacation values when a job with vacation is saved unchanged", async () => {
+      vi.mocked(listJobs).mockResolvedValue([
+        { ...warehouse, vacationHoursPerYear: "80.00" },
+      ]);
+      vi.mocked(updateJob).mockResolvedValue(warehouse);
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Edit job" }));
+
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Save changes",
+        }),
+      );
+
+      await waitFor(() =>
+        expect(updateJob).toHaveBeenCalledWith(
+          "job-1",
+          expect.objectContaining({ vacationHoursPerYear: "80.00" }),
+        ),
+      );
+    });
+
+    it("closes the edit dialog without saving on Cancel", async () => {
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Edit job" }));
+
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Cancel",
+        }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(updateJob).not.toHaveBeenCalled();
+    });
+
+    it("keeps the edit dialog open with the server's error when saving fails", async () => {
+      vi.mocked(updateJob).mockRejectedValue(
+        new ApiError(400, "Validation failed", {
+          hourlyRate: ["Hourly rate must be greater than 0"],
+        }),
+      );
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Edit job" }));
+
+      const dialog = screen.getByRole("dialog");
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Save changes" }),
+      );
+
+      expect(
+        await within(dialog).findByText("Hourly rate must be greater than 0"),
+      ).toBeDefined();
+    });
+
+    it("asks before deleting, naming the job and its shifts", async () => {
+      vi.mocked(listJobs).mockResolvedValue([{ ...warehouse, shiftCount: 3 }]);
+      renderPage();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Delete job…" }),
+      );
+
+      const dialog = screen.getByRole("dialog", { name: "Delete job?" });
+      expect(
+        within(dialog).getByText("Its 3 logged shifts will be deleted too."),
+      ).toBeDefined();
+      expect(deleteJob).not.toHaveBeenCalled();
+    });
+
+    it("deletes the job once confirmed, says so, and goes back to the jobs", async () => {
+      vi.mocked(listJobs).mockResolvedValue([{ ...warehouse, shiftCount: 3 }]);
+      vi.mocked(deleteJob).mockResolvedValue(undefined);
+      renderPage();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Delete job…" }),
+      );
+
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Delete job",
+        }),
+      );
+
+      await waitFor(() => expect(deleteJob).toHaveBeenCalledWith("job-1"));
+      expect(await screen.findByText("The jobs list")).toBeDefined();
+      expect(screen.getByRole("status").textContent).toBe(
+        "Warehouse and its 3 shifts deleted",
+      );
+    });
+
+    it("keeps the job when the delete is cancelled", async () => {
+      renderPage();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Delete job…" }),
+      );
+
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "Cancel",
+        }),
+      );
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(deleteJob).not.toHaveBeenCalled();
+    });
+
+    it("keeps the dialog open with the error when the delete fails", async () => {
+      vi.mocked(deleteJob).mockRejectedValue(
+        new ApiError(404, "Job not found"),
+      );
+      renderPage();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Delete job…" }),
+      );
+
+      const dialog = screen.getByRole("dialog", { name: "Delete job?" });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Delete job" }),
+      );
+
+      expect(await within(dialog).findByText("Job not found")).toBeDefined();
+    });
   });
 });

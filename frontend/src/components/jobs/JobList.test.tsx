@@ -1,7 +1,7 @@
 import { noVacation } from "../../test/fixtures";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { jobColor } from "../../lib/job-color";
 import type { JobWithShiftCount } from "../../lib/jobs-api";
 import { JobList } from "./JobList";
@@ -29,23 +29,11 @@ const jobs: JobWithShiftCount[] = [
   },
 ];
 
-function renderList(
-  handlers: { onEdit?: () => void; onDelete?: () => void } = {},
-) {
+function renderList() {
   render(
     <MemoryRouter>
-      <JobList
-        jobs={jobs}
-        onEdit={handlers.onEdit ?? vi.fn()}
-        onDelete={handlers.onDelete ?? vi.fn()}
-      />
+      <JobList jobs={jobs} />
     </MemoryRouter>,
-  );
-}
-
-function openMenu(jobName: string) {
-  fireEvent.click(
-    screen.getByRole("button", { name: `Actions for ${jobName}` }),
   );
 }
 
@@ -93,68 +81,29 @@ describe("JobList", () => {
     expect(monogram?.className).toContain(jobColor("job-2").tile);
   });
 
-  it("has one menu per job, named after it, with Edit and Delete", () => {
+  it("names the monthly limit next to a mini-job only", () => {
     renderList();
 
-    openMenu("Warehouse");
-
+    expect(screen.getAllByText("limit €540 a month")).toHaveLength(1);
+    const [warehouse, cafe] = screen.getAllByRole("listitem");
+    expect(within(warehouse as HTMLElement).queryByText(/limit/)).toBeNull();
     expect(
-      screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual(["Edit job", "Delete job…"]);
+      within(cafe as HTMLElement).getByText("limit €540 a month"),
+    ).toBeDefined();
   });
 
-  it("offers Add paid leave only for a job that tracks paid vacation", () => {
-    const onAddLeave = vi.fn();
-    const tracked = {
-      ...jobs[0],
-      id: "job-3",
-      name: "Bakery",
-      vacationHoursPerYear: "80.00",
-    } as JobWithShiftCount;
-    render(
+  it("opens the job from the whole card, with a chevron that says so, and no menu", () => {
+    const { container } = render(
       <MemoryRouter>
-        <JobList
-          jobs={[...jobs, tracked]}
-          onEdit={vi.fn()}
-          onDelete={vi.fn()}
-          onAddLeave={onAddLeave}
-        />
+        <JobList jobs={jobs} />
       </MemoryRouter>,
     );
 
-    openMenu("Bakery");
-    expect(
-      screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual(["Edit job", "Add paid leave", "Delete job…"]);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Add paid leave" }));
-    expect(onAddLeave).toHaveBeenCalledWith(tracked);
-
-    openMenu("Warehouse");
-    expect(
-      screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual(["Edit job", "Delete job…"]);
-  });
-
-  it("reports which job to edit", () => {
-    const onEdit = vi.fn();
-    renderList({ onEdit });
-
-    openMenu("cafe");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Edit job" }));
-
-    expect(onEdit).toHaveBeenCalledWith(jobs[1]);
-  });
-
-  it("reports which job to delete, and draws Delete as the danger action", () => {
-    const onDelete = vi.fn();
-    renderList({ onDelete });
-
-    openMenu("Warehouse");
-    const remove = screen.getByRole("menuitem", { name: "Delete job…" });
-    expect(remove.className).toContain("text-danger");
-    fireEvent.click(remove);
-
-    expect(onDelete).toHaveBeenCalledWith(jobs[0]);
+    const link = screen.getByRole("link", { name: "Warehouse" });
+    expect(link.className).toContain("after:absolute");
+    expect(link.className).toContain("after:inset-0");
+    expect(container.querySelectorAll("svg")).toHaveLength(2);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("shows the job type as a badge in its own colour", () => {
@@ -177,7 +126,7 @@ describe("JobList", () => {
   it("draws each job as a card with the shared look", () => {
     const { container } = render(
       <MemoryRouter>
-        <JobList jobs={jobs} onEdit={vi.fn()} onDelete={vi.fn()} />
+        <JobList jobs={jobs} />
       </MemoryRouter>,
     );
 

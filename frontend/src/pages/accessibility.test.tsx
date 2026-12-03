@@ -285,14 +285,17 @@ describe("accessibility", () => {
       offset: 0,
     });
     render(
-      <MemoryRouter>
-        <JobsPage />
+      <MemoryRouter initialEntries={["/jobs/job-2"]}>
+        <Routes>
+          <Route path="/jobs/:id" element={<JobDetailPage />} />
+        </Routes>
       </MemoryRouter>,
     );
 
-    await screen.findByText("Warehouse");
-    fireEvent.click(screen.getByRole("button", { name: "Actions for Café" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Add paid leave" }));
+    await screen.findByRole("heading", { level: 1, name: "Café" });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add paid leave" }),
+    );
     const dialog = await screen.findByRole("dialog", {
       name: "Add paid leave",
     });
@@ -322,6 +325,26 @@ describe("accessibility", () => {
 
     await screen.findByRole("heading", { level: 1, name: "Warehouse" });
     expect((await axe(container)).violations).toHaveLength(0);
+  });
+
+  it("JobDetailPage has no violations with its Edit and Delete dialogs open", async () => {
+    render(
+      <MemoryRouter initialEntries={["/jobs/job-1"]}>
+        <Routes>
+          <Route path="/jobs/:id" element={<JobDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("heading", { level: 1, name: "Warehouse" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit job" }));
+    await screen.findByRole("dialog", { name: "Edit job" });
+    expect((await axe(document.body)).violations).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete job…" }));
+    await screen.findByRole("dialog", { name: "Delete job?" });
+    expect((await axe(document.body)).violations).toHaveLength(0);
   });
 
   it("JobDetailPage with paid vacation has no violations, with its menu and dialogs", async () => {
