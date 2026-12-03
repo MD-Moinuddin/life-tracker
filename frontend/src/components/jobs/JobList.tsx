@@ -16,7 +16,7 @@ interface JobListProps {
 
 const CARD_CLASSES = classNames(
   "relative border-l-4 py-3 pr-3 pl-3.5 sm:py-4 sm:pl-4",
-  "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent",
+  "has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent",
 );
 
 // One card per job, in a grid that grows with the screen. The whole card opens

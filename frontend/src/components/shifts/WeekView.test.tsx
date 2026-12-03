@@ -161,7 +161,7 @@ describe("WeekView", () => {
     render(<WeekView version={0} onEdit={vi.fn()} />);
 
     const chip = await screen.findByRole("button", { name: /^Edit Warehouse/ });
-    expect(chip.className).toMatch(/border-job-\d/);
+    expect(chip.className).toMatch(/border-l-job-\d/);
     expect(chip.className).toMatch(/bg-job-\d\/10/);
   });
 

@@ -142,4 +142,12 @@ describe("buttonClassName", () => {
   it("appends extra classes", () => {
     expect(buttonClassName("primary", "normal", "mt-4")).toContain("mt-4");
   });
+
+  it("squeezes slightly when pressed, over about 150 ms, but not when disabled", () => {
+    const classes = buttonClassName();
+
+    expect(classes).toContain("active:scale-[0.98]");
+    expect(classes).toContain("duration-150");
+    expect(classes).toContain("disabled:active:scale-100");
+  });
 });

@@ -80,4 +80,12 @@ describe("cardClassName", () => {
     expect(link.className).toContain("hover:border-accent");
     expect(link.className).toContain("p-4");
   });
+
+  it("gives an interactive card a hover tint and a pressed squeeze", () => {
+    const classes = cardClassName("interactive");
+
+    expect(classes).toContain("hover:border-accent");
+    expect(classes).toContain("active:scale-[0.995]");
+    expect(cardClassName("plain")).not.toContain("hover:");
+  });
 });
