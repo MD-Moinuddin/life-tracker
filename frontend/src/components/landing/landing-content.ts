@@ -135,7 +135,7 @@ export const LANDING_FEATURES: readonly LandingFeature[] = [
   {
     title: "Made for your phone",
     description:
-      "A list or a week view, a bottom tab bar and a floating button, so you can log a shift in seconds.",
+      "A list or a week view and a bottom tab bar, so you can log a shift in seconds.",
     icon: "smartphone",
     colorIndex: 0,
   },

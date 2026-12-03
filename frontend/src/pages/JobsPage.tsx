@@ -107,20 +107,15 @@ export function JobsPage() {
         action={
           status === "ready" &&
           hasJobs && (
-            <AddButton
-              label="Add job"
-              floating
-              onClick={() => setIsAddOpen(true)}
-            />
+            <AddButton label="Add job" onClick={() => setIsAddOpen(true)} />
           )
         }
       />
 
       {status !== "ready" && <LoadMessage status={status} noun="your jobs" />}
 
-      {/* Room at the bottom of a phone for the floating Add job button. */}
       {status === "ready" && (
-        <div className="max-sm:pb-20">
+        <div>
           {hasJobs ? (
             <JobList
               jobs={jobs}

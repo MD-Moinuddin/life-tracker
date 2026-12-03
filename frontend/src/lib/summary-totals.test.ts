@@ -5,6 +5,8 @@ import {
   hasLeave,
   plannedWithLeave,
   rowHasLeave,
+  stillToComeMinutesWithLeave,
+  stillToComeWithLeave,
 } from "./summary-totals";
 
 const figures = {
@@ -32,6 +34,45 @@ describe("earnedWithLeave and plannedWithLeave", () => {
   it("add the leave amount to the worked amount", () => {
     expect(earnedWithLeave(figures)).toBe("1064.00");
     expect(plannedWithLeave(figures)).toBe("600.75");
+  });
+});
+
+describe("stillToComeWithLeave", () => {
+  it("is the total planned minus what is earned, with the leave of both", () => {
+    // Planned 100.00 + 12.00 leave, earned 30.10 + 2.05 leave.
+    const week = {
+      earnedAmount: "30.10",
+      plannedAmount: "100.00",
+      leave: { earnedAmount: "2.05", plannedAmount: "12.00" },
+    };
+
+    expect(stillToComeWithLeave(week)).toBe("79.85");
+    // Earned so far + still to come is always the total planned.
+    expect(addAmounts(earnedWithLeave(week), stillToComeWithLeave(week))).toBe(
+      plannedWithLeave(week),
+    );
+  });
+
+  it("is zero when everything is earned", () => {
+    expect(
+      stillToComeWithLeave({
+        earnedAmount: "50.00",
+        plannedAmount: "50.00",
+        leave: { earnedAmount: "0.00", plannedAmount: "0.00" },
+      }),
+    ).toBe("0.00");
+  });
+});
+
+describe("stillToComeMinutesWithLeave", () => {
+  it("is the planned minutes minus the earned minutes, leave included", () => {
+    expect(
+      stillToComeMinutesWithLeave({
+        earnedMinutes: 480,
+        plannedMinutes: 1230,
+        leave: { earnedMinutes: 240, plannedMinutes: 480 },
+      }),
+    ).toBe(990);
   });
 });
 

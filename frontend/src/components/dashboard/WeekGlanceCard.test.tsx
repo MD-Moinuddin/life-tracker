@@ -52,7 +52,7 @@ describe("WeekGlanceCard", () => {
         </MemoryRouter>,
       );
       expect(
-        screen.getByRole("heading", { level: 2, name: "Week at a glance" }),
+        screen.getByRole("heading", { level: 2, name: "This week" }),
       ).toBeDefined();
       unmount();
     }
@@ -71,9 +71,21 @@ describe("WeekGlanceCard", () => {
 
     expect(screen.getByText("5 Oct to 11 Oct 2026")).toBeDefined();
     expect(screen.getByText("€96.00")).toBeDefined();
-    expect(screen.getByText("earned · 8h finished")).toBeDefined();
-    expect(screen.getByText("39%")).toBeDefined();
-    expect(screen.getByText("€252.75 · 20h 30m")).toBeDefined();
+    expect(screen.getByText("earned so far · 8h finished")).toBeDefined();
+    expect(screen.getByText("€156.75")).toBeDefined();
+    expect(screen.getByText("still to come · 12h 30m")).toBeDefined();
+    expect(screen.getByText("€252.75")).toBeDefined();
+    expect(screen.getByText("total planned · 20h 30m")).toBeDefined();
+  });
+
+  it("names every figure, so earned so far and still to come add up to the total", () => {
+    renderCard({ status: "ready", data: summary });
+
+    // 96.00 earned + 156.75 still to come = 252.75 planned.
+    const figures = screen
+      .getAllByRole("term")
+      .map((term) => term.nextElementSibling?.textContent);
+    expect(figures).toEqual(["€156.75", "€252.75"]);
   });
 
   it("shows a skeleton that says it is loading", () => {
@@ -156,15 +168,18 @@ describe("WeekGlanceCard", () => {
 
       expect(screen.getByText("€152.00")).toBeDefined();
       expect(
-        screen.getByText("earned · worked €96.00 + paid leave €56.00"),
+        screen.getByText("earned so far · worked €96.00 + paid leave €56.00"),
       ).toBeDefined();
-      expect(screen.getByText("€364.75 · 28h 30m")).toBeDefined();
+      // 364.75 planned - 152.00 earned = 212.75; 28h 30m - 12h = 16h 30m.
+      expect(screen.getByText("€212.75")).toBeDefined();
+      expect(screen.getByText("still to come · 16h 30m")).toBeDefined();
+      expect(screen.getByText("€364.75")).toBeDefined();
+      expect(screen.getByText("total planned · 28h 30m")).toBeDefined();
     });
 
     it("keeps the progress on worked hours only", () => {
       renderCard({ status: "ready", data: withLeave });
 
-      expect(screen.getByText("39%")).toBeDefined();
       expect(
         screen
           .getByRole("progressbar", { name: "Planned hours finished" })
@@ -190,9 +205,10 @@ describe("WeekGlanceCard", () => {
 
       expect(screen.queryByText(/No shifts this week yet/)).toBeNull();
       expect(screen.queryByText("€0.00")).toBeNull();
-      expect(screen.getByText("€56.00")).toBeDefined();
+      // Earned so far and, with another 56.00 of leave planned, still to come.
+      expect(screen.getAllByText("€56.00")).toHaveLength(2);
       expect(
-        screen.getByText("earned · worked €0.00 + paid leave €56.00"),
+        screen.getByText("earned so far · worked €0.00 + paid leave €56.00"),
       ).toBeDefined();
       expect(screen.getByRole("link", { name: "View summary" })).toBeDefined();
     });
@@ -210,7 +226,7 @@ describe("WeekGlanceCard", () => {
       });
 
       expect(screen.queryByText(/No shifts this week yet/)).toBeNull();
-      expect(screen.getByText("€56.00")).toBeDefined();
+      expect(screen.getAllByText("€56.00").length).toBeGreaterThan(0);
     });
   });
 });

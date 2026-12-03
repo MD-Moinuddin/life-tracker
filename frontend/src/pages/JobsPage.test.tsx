@@ -106,16 +106,13 @@ describe("JobsPage", () => {
     expect(await titleRow().findByText("1 job")).toBeDefined();
   });
 
-  it("floats the Add job button on a phone and leaves room under the list", async () => {
+  it("keeps the Add job button in the page header, also on a phone", async () => {
     vi.mocked(listJobs).mockResolvedValue([warehouse]);
 
     renderPage();
 
     const add = await titleRow().findByRole("button", { name: "Add job" });
-    expect(add.className).toContain("max-sm:fixed");
-    expect(
-      screen.getByRole("main").querySelector("div.max-sm\\:pb-20"),
-    ).not.toBeNull();
+    expect(add.className).not.toContain("fixed");
   });
 
   it("shows an empty state with one Add job button when there are no jobs", async () => {
