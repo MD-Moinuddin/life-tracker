@@ -55,10 +55,10 @@ describe("SummaryTable", () => {
 
     for (const name of [
       "Job",
-      "Earned hours",
-      "Earned",
-      "Planned hours",
-      "Planned",
+      "Hours earned so far",
+      "Earned so far",
+      "Total planned hours",
+      "Total planned",
     ]) {
       expect(screen.getByRole("columnheader", { name })).toBeDefined();
     }
@@ -81,7 +81,7 @@ describe("SummaryTable", () => {
   it("shows the totals in the last row", () => {
     render(<SummaryTable summary={summary} />);
 
-    const row = screen.getByRole("row", { name: /Total/ });
+    const row = screen.getByRole("row", { name: /^Total\s/ });
     const cells = within(row).getAllByRole("cell");
 
     expect(cells.map((cell) => cell.textContent)).toEqual([
@@ -163,7 +163,7 @@ describe("SummaryTable", () => {
         "76h",
         "€1,064.00",
       ]);
-      const total = within(screen.getByRole("row", { name: /Total/ }));
+      const total = within(screen.getByRole("row", { name: /^Total\s/ }));
       expect(
         total.getAllByRole("cell").map((cell) => cell.textContent),
       ).toEqual(["76h", "€1,064.00", "40h", "€560.00", "80h 30m", "€1,124.75"]);

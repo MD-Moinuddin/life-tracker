@@ -216,11 +216,15 @@ describe("SummaryPage", () => {
     renderPage();
 
     const totals = await screen.findByRole("region", { name: "Totals" });
-    expect(within(totals).getByText("€96.00")).toBeDefined();
+    expect(within(totals).getByText(/You have earned/).textContent).toBe(
+      "You have earned €96.00 of €192.00 planned.",
+    );
+    expect(within(totals).getByText("earned so far")).toBeDefined();
     expect(within(totals).getByText("8h finished")).toBeDefined();
-    expect(within(totals).getByText("€192.00")).toBeDefined();
+    expect(within(totals).getByText("still to come")).toBeDefined();
+    expect(within(totals).getByText("8h to go")).toBeDefined();
+    expect(within(totals).getByText("total planned")).toBeDefined();
     expect(within(totals).getByText("16h scheduled")).toBeDefined();
-    expect(within(totals).getByText("50%")).toBeDefined();
   });
 
   it("shows a card per job by default and the table on request", async () => {
@@ -228,14 +232,18 @@ describe("SummaryPage", () => {
 
     await screen.findByRole("list", { name: /earnings by job/i });
     expect(screen.queryByRole("table")).toBeNull();
-    const cards = screen.getByRole("button", { name: "Cards" });
-    expect(cards.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    fireEvent.click(screen.getByRole("button", { name: "View as table" }));
 
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Warehouse")).toBeDefined();
     expect(screen.queryByRole("list", { name: /earnings by job/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "View as cards" }));
+
+    expect(
+      await screen.findByRole("list", { name: /earnings by job/i }),
+    ).toBeDefined();
   });
 
   it("uses one set of components on every screen size", async () => {
@@ -243,24 +251,25 @@ describe("SummaryPage", () => {
 
     await screen.findByRole("list", { name: /earnings by job/i });
     expect(screen.getAllByRole("region", { name: "Totals" })).toHaveLength(1);
-    expect(screen.getAllByText("Warehouse")).toHaveLength(2);
+    // One earning job: no share legend, so the name shows once.
+    expect(screen.getAllByText("Warehouse")).toHaveLength(1);
   });
 
-  it("stacks the totals into one card on a phone and splits them into three from sm", async () => {
+  it("puts the three figures in a row from sm up", async () => {
     renderPage();
 
     const totals = await screen.findByRole("region", { name: "Totals" });
-    for (const cls of ["rounded-card", "border", "p-5", "sm:grid-cols-3"]) {
-      expect(totals.className).toContain(cls);
-    }
+    expect(totals.querySelector("[class*='sm:grid-cols-3']")).not.toBeNull();
   });
 
   it("leaves the layout choice to wider screens", async () => {
     renderPage();
     await screen.findByRole("region", { name: "Totals" });
 
-    const layout = screen.getByRole("group", { name: "Layout" });
-    expect(layout.parentElement?.className).toContain("max-sm:hidden");
+    expect(
+      screen.getByRole("button", { name: "View as table" }).className,
+    ).toContain("max-sm:hidden");
+    expect(screen.queryByRole("group", { name: "Layout" })).toBeNull();
   });
 
   it("explains earned and planned in an info popover next to the title", async () => {
@@ -272,10 +281,10 @@ describe("SummaryPage", () => {
     );
 
     expect(screen.getByRole("note").textContent).toContain(
-      "Earned counts finished shifts",
+      "Earned so far counts finished shifts",
     );
     expect(screen.getByRole("note").textContent).toContain(
-      "both include paid leave when you have booked some",
+      "all include paid leave when you have booked some",
     );
   });
 
@@ -380,7 +389,7 @@ describe("SummaryPage", () => {
     renderPage();
 
     const totals = await screen.findByRole("region", { name: "Totals" });
-    expect(within(totals).getByText("€1,064.00")).toBeDefined();
+    expect(within(totals).getAllByText("€1,064.00").length).toBeGreaterThan(0);
     expect(within(totals).getByText("40h taken")).toBeDefined();
     expect(screen.getByRole("group", { name: "Paid leave" })).toBeDefined();
   });

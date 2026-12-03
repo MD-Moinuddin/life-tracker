@@ -1,6 +1,6 @@
 import { jobColor } from "../../lib/job-color";
 import type { SummaryJob } from "../../lib/summary-api";
-import { earningsShares } from "../../lib/summary-share";
+import { earningsShares, hasSeveralEarners } from "../../lib/summary-share";
 import { Card } from "../ui/Card";
 import { EYEBROW_CLASSES } from "../ui/eyebrow";
 
@@ -9,12 +9,13 @@ interface EarningsShareProps {
 }
 
 // One bar split by job colour, showing where the period's earnings came from.
-// Nothing to show until something has been earned.
+// Nothing to show until at least two jobs have earned something: with one, the
+// bar would be all one colour.
 export function EarningsShare({ jobs }: EarningsShareProps) {
-  const shares = earningsShares(jobs);
-  if (shares.every((share) => share === 0)) {
+  if (!hasSeveralEarners(jobs)) {
     return null;
   }
+  const shares = earningsShares(jobs);
 
   const description = jobs
     .map((job, index) => `${job.name} ${shares[index]}%`)
