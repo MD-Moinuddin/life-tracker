@@ -51,17 +51,13 @@ describe("ShiftGroup", () => {
     ).toContain("sticky");
   });
 
-  it("shows the job type on each row only when the week mixes types", () => {
-    const { unmount } = renderGroup([makeShift({ id: "a" })]);
-    expect(screen.queryByText("Part-time job")).toBeNull();
-    unmount();
-
+  it("never shows the job type on a row, even when the week mixes types", () => {
     renderGroup([
       makeShift({ id: "a" }),
       makeShift({ id: "b", jobId: "job-2", job: MINI }),
     ]);
-    expect(screen.getByText("Part-time job")).toBeDefined();
-    expect(screen.getByText("Mini-job")).toBeDefined();
+    expect(screen.queryByText("Part-time job")).toBeNull();
+    expect(screen.queryByText("Mini-job")).toBeNull();
   });
 
   describe("with paid leave", () => {

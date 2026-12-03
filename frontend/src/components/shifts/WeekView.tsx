@@ -34,8 +34,8 @@ interface WeekViewProps {
   version: number;
   // Bumped by the page after leave changes, so the week's leave fetches again.
   leaveVersion?: number;
-  // Sits at the right above the week, e.g. a view switch.
-  toolbarEnd?: ReactNode;
+  // The page's view switch, above the week.
+  switcher?: ReactNode;
   onEdit: (shift: Shift) => void;
   // Only the phone agenda has a delete; the day columns open the shift to edit.
   onDelete?: (shift: Shift) => void;
@@ -215,7 +215,7 @@ const NO_LEAVE: Leave[] = [];
 export function WeekView({
   version,
   leaveVersion = 0,
-  toolbarEnd,
+  switcher,
   onEdit,
   onDelete,
   jobs = null,
@@ -230,7 +230,7 @@ export function WeekView({
   return (
     <section aria-label="Week view">
       <div className={STICKY_ON_PHONE}>
-        <div className="mb-4 flex justify-end max-sm:mb-2">{toolbarEnd}</div>
+        <div className="mb-4 flex max-sm:mb-2">{switcher}</div>
         <PeriodNavigator
           className="mb-2 max-sm:mb-0"
           label={formatDateRange(week.weekStart, week.weekEnd)}

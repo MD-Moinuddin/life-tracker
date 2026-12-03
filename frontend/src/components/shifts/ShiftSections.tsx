@@ -14,7 +14,8 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 import { STICKY_ON_PHONE } from "../ui/sticky-on-phone";
 import { ShiftGroup } from "./ShiftGroup";
 
-type Tab = "upcoming" | "history";
+export type ShiftTab = "upcoming" | "history";
+type Tab = ShiftTab;
 
 const TAB_OPTIONS: { value: Tab; label: string }[] = [
   { value: "upcoming", label: "Upcoming" },
@@ -85,34 +86,39 @@ function ShiftsBlock({
 
 interface ShiftSectionsProps extends LeaveHandlers {
   lists: ShiftLists;
-  // Sits at the right of the tabs, e.g. a view switch.
-  toolbarEnd?: ReactNode;
+  // A page that has its own switch (Upcoming | History | Week) passes the tab
+  // it shows and the switch itself; without them the list has its own tabs.
+  tab?: Tab;
+  switcher?: ReactNode;
   onEdit?: (shift: Shift) => void;
   onDelete?: (shift: Shift) => void;
 }
 
 export function ShiftSections({
   lists,
-  toolbarEnd,
+  tab: controlledTab,
+  switcher,
   onEdit,
   onDelete,
   onEditLeave,
   onDeleteLeave,
 }: ShiftSectionsProps) {
-  const [tab, setTab] = useState<Tab>("upcoming");
+  const [ownTab, setOwnTab] = useState<Tab>("upcoming");
+  const tab = controlledTab ?? ownTab;
 
   return (
     <>
       <div className={STICKY_ON_PHONE}>
         <div className="mb-4 flex items-center justify-between gap-3 max-sm:mb-2">
-          <SegmentedControl
-            label="Shift period"
-            options={TAB_OPTIONS}
-            value={tab}
-            onChange={setTab}
-            fillOnPhone
-          />
-          {toolbarEnd}
+          {switcher ?? (
+            <SegmentedControl
+              label="Shift period"
+              options={TAB_OPTIONS}
+              value={tab}
+              onChange={setOwnTab}
+              fillOnPhone
+            />
+          )}
         </div>
         {tab === "history" && (
           <PeriodNavigator

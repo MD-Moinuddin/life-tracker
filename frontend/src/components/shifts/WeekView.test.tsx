@@ -167,7 +167,7 @@ describe("WeekView", () => {
       <WeekView
         version={0}
         onEdit={vi.fn()}
-        toolbarEnd={<button type="button">Extra</button>}
+        switcher={<button type="button">Extra</button>}
       />,
     );
 
@@ -185,7 +185,7 @@ describe("WeekView", () => {
     expect(screen.queryByRole("button", { name: /^Actions for / })).toBeNull();
   });
 
-  it("shows a day-by-day agenda with menus on a phone", async () => {
+  it("shows a day-by-day agenda whose rows open a sheet on a phone", async () => {
     stubPhone();
     mockShifts();
     const onDelete = vi.fn();
@@ -195,12 +195,11 @@ describe("WeekView", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: /^Actions for Warehouse/ }),
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: "Delete shift…" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete shift…", hidden: true }),
+    );
 
     expect(onDelete).toHaveBeenCalledTimes(1);
-    expect(
-      screen.queryByRole("button", { name: /^Edit Warehouse/ }),
-    ).toBeNull();
   });
 
   it("pins the toolbar to the top on a phone", async () => {

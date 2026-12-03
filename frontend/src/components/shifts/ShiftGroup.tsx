@@ -41,8 +41,6 @@ export function ShiftGroup({
   onEditLeave,
   onDeleteLeave,
 }: ShiftGroupProps) {
-  const types = new Set(week.shifts.map((shift) => shift.job.type));
-
   return (
     <section className="mb-4 sm:mb-6">
       {/* Pinned from sm up; on a phone the toolbar above is the pinned part. */}
@@ -64,7 +62,6 @@ export function ShiftGroup({
             shift={shift}
             today={today}
             isNext={shift.id === nextShiftId}
-            showType={types.size > 1}
             onEdit={onEdit}
             onDelete={onDelete}
           />

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Shift } from "../../lib/shifts-api";
 import { makeShift } from "../../test/fixtures";
 import { ShiftRow } from "./ShiftRow";
@@ -15,6 +15,19 @@ function renderRow(
   );
 }
 
+function setPhone(isPhone: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: isPhone,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("ShiftRow", () => {
   it("shows the job, the times, the earnings and the worked time", () => {
     renderRow(makeShift({ workedMinutes: 450, notes: "Early start" }));
@@ -23,41 +36,9 @@ describe("ShiftRow", () => {
     expect(screen.getByRole("listitem").textContent).toContain(
       "Sat 3 Oct, 09:00 to 17:00, 7h 30m",
     );
-    expect(screen.getByText("09:00–17:00 · 7h 30m")).toBeDefined();
+    expect(screen.getByText("09:00 to 17:00 · 7h 30m")).toBeDefined();
     expect(screen.getByText("€90.00")).toBeDefined();
     expect(screen.getByText("Early start")).toBeDefined();
-  });
-
-  it("keeps the times on one line, short on screen and in full for screen readers", () => {
-    renderRow();
-
-    const visible = screen.getByText("09:00–17:00 · 8h");
-    expect(visible.getAttribute("aria-hidden")).toBe("true");
-    expect(visible.parentElement?.className).toContain("whitespace-nowrap");
-    expect(
-      screen.getByText("Sat 3 Oct, 09:00 to 17:00, 8h").className,
-    ).toContain("sr-only");
-  });
-
-  it("marks a shift that ends the next day with +1 on screen", () => {
-    renderRow(
-      makeShift({
-        startTime: "22:00",
-        endTime: "02:00",
-        endDate: "2026-10-04",
-        workedMinutes: 240,
-      }),
-    );
-
-    expect(screen.getByText("22:00–02:00 +1 · 4h")).toBeDefined();
-  });
-
-  it("hides the job type badge on a phone, where the colour and name are enough", () => {
-    renderRow(makeShift(), { showType: true });
-
-    expect(
-      screen.getByText("Part-time job").closest("span.max-sm\\:hidden"),
-    ).not.toBeNull();
   });
 
   it("marks a shift that ends the next day", () => {
@@ -108,15 +89,6 @@ describe("ShiftRow", () => {
     expect(screen.getByRole("listitem").className).toMatch(/border-job-\d/);
   });
 
-  it("shows the job type only when asked to", () => {
-    const { unmount } = renderRow();
-    expect(screen.queryByText("Part-time job")).toBeNull();
-    unmount();
-
-    renderRow(makeShift(), { showType: true });
-    expect(screen.getByText("Part-time job")).toBeDefined();
-  });
-
   it("highlights the next shift", () => {
     renderRow(makeShift(), { isNext: true });
 
@@ -157,5 +129,93 @@ describe("ShiftRow", () => {
     renderRow();
 
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("shows the times in words, with the next day named, and no job type", () => {
+    renderRow(
+      makeShift({
+        startTime: "18:00",
+        endTime: "00:00",
+        endDate: "2026-10-04",
+        workedMinutes: 360,
+      }),
+    );
+
+    expect(screen.getByText("18:00 to 00:00 (next day) · 6h")).toBeDefined();
+    expect(screen.queryByText("Part-time job")).toBeNull();
+  });
+
+  it("opens the shift to edit when the row is pressed on a screen", () => {
+    const onEdit = vi.fn();
+    const shift = makeShift();
+    renderRow(shift, { onEdit, onDelete: vi.fn() });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Edit Warehouse, Sat 3 Oct, 09:00 to 17:00",
+      }),
+    );
+
+    expect(onEdit).toHaveBeenCalledWith(shift);
+  });
+
+  it("is not pressable without handlers", () => {
+    renderRow();
+
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  describe("on a phone", () => {
+    it("opens a sheet with Edit, Delete and Cancel when the row is pressed", () => {
+      setPhone(true);
+      const onEdit = vi.fn();
+      const onDelete = vi.fn();
+      const shift = makeShift();
+      renderRow(shift, { onEdit, onDelete });
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Actions for Warehouse, Sat 3 Oct, 09:00 to 17:00",
+        }),
+      );
+      const sheet = within(screen.getByRole("dialog", { hidden: true }));
+      expect(
+        sheet.getByRole("button", { name: "Cancel", hidden: true }),
+      ).toBeDefined();
+
+      fireEvent.click(
+        sheet.getByRole("button", { name: "Edit shift", hidden: true }),
+      );
+      expect(onEdit).toHaveBeenCalledWith(shift);
+      expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    it("deletes from the sheet", () => {
+      setPhone(true);
+      const onDelete = vi.fn();
+      const shift = makeShift();
+      renderRow(shift, { onEdit: vi.fn(), onDelete });
+
+      fireEvent.click(screen.getByRole("button", { name: /^Actions for / }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Delete shift…", hidden: true }),
+      );
+
+      expect(onDelete).toHaveBeenCalledWith(shift);
+    });
+
+    it("closes the sheet on Cancel without doing anything", () => {
+      setPhone(true);
+      const onEdit = vi.fn();
+      renderRow(makeShift(), { onEdit, onDelete: vi.fn() });
+
+      fireEvent.click(screen.getByRole("button", { name: /^Actions for / }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Cancel", hidden: true }),
+      );
+
+      expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+      expect(onEdit).not.toHaveBeenCalled();
+    });
   });
 });
