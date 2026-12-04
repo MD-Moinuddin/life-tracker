@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import { classNames } from "../../lib/class-names";
 import { JOB_COLORS } from "../../lib/job-color";
 import { EYEBROW_ACCENT_CLASSES } from "../ui/eyebrow";
@@ -17,7 +18,7 @@ function PhoneScreen() {
       <div className="flex items-center justify-between border-b border-border bg-surface px-3.5 py-2.5 text-xs font-bold text-ink">
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-accent" />
-          Life Tracker
+          {APP_NAME}
         </span>
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft text-xs text-accent-ink">
           C

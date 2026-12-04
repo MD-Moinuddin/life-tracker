@@ -18,7 +18,7 @@ describe("envSchema mail settings", () => {
   it("defaults the sender name", () => {
     const result = envSchema.parse({ ...base, NODE_ENV: "development" });
 
-    expect(result.MAIL_FROM_NAME).toBe("Life Tracker");
+    expect(result.MAIL_FROM_NAME).toBe("Hour Wise");
   });
 
   it("requires BREVO_API_KEY and MAIL_FROM_EMAIL in production", () => {

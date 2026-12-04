@@ -33,7 +33,7 @@ describe("buildResetPasswordEmail", () => {
   });
 
   it("has a subject and tells a wrong recipient to ignore it", () => {
-    expect(email.subject).toBe("Reset your Life Tracker password");
+    expect(email.subject).toBe("Reset your Hour Wise password");
     expect(email.text).toContain("If you did not ask for this");
   });
 });

@@ -1,3 +1,4 @@
+import { APP_NAME } from "../lib/app-name";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
@@ -64,7 +65,7 @@ describe("LandingPage when signed out", () => {
       ).toBeDefined();
     }
     expect(
-      within(screen.getByRole("banner")).getByText("Life Tracker"),
+      within(screen.getByRole("banner")).getByText(APP_NAME),
     ).toBeDefined();
   });
 

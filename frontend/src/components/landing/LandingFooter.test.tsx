@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -12,7 +13,7 @@ describe("LandingFooter", () => {
     );
 
     const footer = within(screen.getByRole("contentinfo"));
-    expect(footer.getByRole("link", { name: "Life Tracker" })).toBeDefined();
+    expect(footer.getByRole("link", { name: APP_NAME })).toBeDefined();
     const nav = within(footer.getByRole("navigation", { name: "Footer" }));
     expect(nav.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe(
       "/login",
@@ -21,7 +22,7 @@ describe("LandingFooter", () => {
       nav.getByRole("link", { name: "Sign up" }).getAttribute("href"),
     ).toBe("/signup");
     expect(
-      footer.getByText(`© ${new Date().getFullYear()} Life Tracker`),
+      footer.getByText(`© ${new Date().getFullYear()} ${APP_NAME}`),
     ).toBeDefined();
   });
 });

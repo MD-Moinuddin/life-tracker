@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -17,9 +18,9 @@ describe("AuthLayout", () => {
   it("shows the brand, and a panel about the app, which a phone does not show", () => {
     renderLayout();
 
-    expect(screen.getAllByText("Life Tracker").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(APP_NAME).length).toBeGreaterThan(0);
     const panel = screen.getByRole("complementary", {
-      name: "About Life Tracker",
+      name: `About ${APP_NAME}`,
     });
     expect(panel.className).toContain("max-lg:hidden");
     expect(panel.textContent).toContain(
@@ -30,7 +31,7 @@ describe("AuthLayout", () => {
   it("links every brand mark back to the home page", () => {
     renderLayout();
 
-    for (const link of screen.getAllByRole("link", { name: "Life Tracker" })) {
+    for (const link of screen.getAllByRole("link", { name: APP_NAME })) {
       expect(link.getAttribute("href")).toBe("/");
     }
   });

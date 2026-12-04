@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -12,7 +13,7 @@ describe("AppFooter", () => {
     );
 
     const footer = screen.getByRole("contentinfo");
-    expect(footer.textContent).toContain("Life Tracker");
+    expect(footer.textContent).toContain(APP_NAME);
     expect(footer.textContent).toContain(`© ${new Date().getFullYear()}`);
   });
 
@@ -24,7 +25,9 @@ describe("AppFooter", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: /Life Tracker/ }).getAttribute("href"),
+      screen
+        .getByRole("link", { name: new RegExp(APP_NAME) })
+        .getAttribute("href"),
     ).toBe("/dashboard");
   });
 });
