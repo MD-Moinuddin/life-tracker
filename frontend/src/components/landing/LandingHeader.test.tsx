@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -18,7 +19,7 @@ describe("LandingHeader", () => {
 
     const banner = within(screen.getByRole("banner"));
     expect(
-      banner.getByRole("link", { name: "Life Tracker" }).getAttribute("href"),
+      banner.getByRole("link", { name: APP_NAME }).getAttribute("href"),
     ).toBe("/");
   });
 

@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import {
   cleanup,
   fireEvent,
@@ -182,7 +183,7 @@ describe("AppShell layout", () => {
     renderAt("/dashboard");
 
     const header = screen.getByRole("banner");
-    expect(within(header).getByText("Life Tracker")).toBeDefined();
+    expect(within(header).getByText(APP_NAME)).toBeDefined();
     expect(screen.getByText("content")).toBeDefined();
   });
 
@@ -190,7 +191,7 @@ describe("AppShell layout", () => {
     renderAt("/shifts");
 
     const header = screen.getByRole("banner");
-    const brand = within(header).getByRole("link", { name: "Life Tracker" });
+    const brand = within(header).getByRole("link", { name: APP_NAME });
     expect(brand.getAttribute("href")).toBe("/dashboard");
   });
 

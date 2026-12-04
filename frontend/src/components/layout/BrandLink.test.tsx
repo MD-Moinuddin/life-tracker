@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -9,7 +10,7 @@ function renderLink(props: Parameters<typeof BrandLink>[0] = {}) {
       <BrandLink {...props} />
     </MemoryRouter>,
   );
-  return screen.getByRole("link", { name: "Life Tracker" });
+  return screen.getByRole("link", { name: APP_NAME });
 }
 
 describe("BrandLink", () => {

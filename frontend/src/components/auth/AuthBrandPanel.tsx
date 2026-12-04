@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import { AppPreview } from "../landing/AppPreview";
 import { BrandLink } from "../layout/BrandLink";
 import { AUTH_PANEL } from "./auth-content";
@@ -37,7 +38,7 @@ export function AuthBrandPanel() {
           ))}
         </ul>
       </div>
-      <p className="relative text-sm text-ink-muted">{`© ${new Date().getFullYear()} Life Tracker`}</p>
+      <p className="relative text-sm text-ink-muted">{`© ${new Date().getFullYear()} ${APP_NAME}`}</p>
     </aside>
   );
 }

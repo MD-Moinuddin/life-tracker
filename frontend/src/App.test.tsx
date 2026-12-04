@@ -1,3 +1,4 @@
+import { APP_NAME } from "./lib/app-name";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,7 +77,7 @@ describe("App routing for a logged-out visitor", () => {
 
     fireEvent.click(
       (
-        await screen.findAllByRole("link", { name: "Life Tracker" })
+        await screen.findAllByRole("link", { name: APP_NAME })
       )[0] as HTMLElement,
     );
 

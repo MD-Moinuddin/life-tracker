@@ -1,4 +1,5 @@
 import { env } from "../../config/env";
+import { APP_NAME } from "../app-name";
 
 // The only place that holds the wording of the reset email and the shape of
 // the link. The path must match ROUTES.resetPassword in the frontend.
@@ -42,7 +43,7 @@ function buildHtml(link: string, expiresInMinutes: number) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>Reset your Life Tracker password</title>
+<title>Reset your ${APP_NAME} password</title>
 <style>
   @media (prefers-color-scheme: dark) {
     .page { background-color: #11131f !important; }
@@ -64,12 +65,12 @@ function buildHtml(link: string, expiresInMinutes: number) {
     <td align="center" style="padding:32px 12px;">
       <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;">
         <tr>
-          <td style="padding:0 4px 16px;font-family:${FONT_STACK};font-size:18px;font-weight:700;color:${COLORS.accent};">Life Tracker</td>
+          <td style="padding:0 4px 16px;font-family:${FONT_STACK};font-size:18px;font-weight:700;color:${COLORS.accent};">${APP_NAME}</td>
         </tr>
         <tr>
           <td class="card pad" style="background-color:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:12px;padding:36px 40px;font-family:${FONT_STACK};">
             <h1 class="ink" style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:700;color:${COLORS.ink};">Reset your password</h1>
-            <p class="ink" style="margin:0 0 24px;font-size:16px;line-height:1.6;color:${COLORS.ink};">We got a request to reset your Life Tracker password. Choose a new one with the button below.</p>
+            <p class="ink" style="margin:0 0 24px;font-size:16px;line-height:1.6;color:${COLORS.ink};">We got a request to reset your ${APP_NAME} password. Choose a new one with the button below.</p>
             <table role="presentation" class="button" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
               <tr>
                 <td align="center" bgcolor="${COLORS.accent}" style="border-radius:8px;background-color:${COLORS.accent};">
@@ -100,9 +101,9 @@ export function buildResetPasswordEmail({
   url.searchParams.set("token", token);
   const link = url.toString();
 
-  const subject = "Reset your Life Tracker password";
+  const subject = `Reset your ${APP_NAME} password`;
   const text = [
-    "We got a request to reset your Life Tracker password.",
+    `We got a request to reset your ${APP_NAME} password.`,
     "",
     `Open this link to choose a new one (it works for ${expiresInMinutes} minutes and only once):`,
     link,

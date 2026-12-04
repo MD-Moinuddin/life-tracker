@@ -1,8 +1,8 @@
-# Life Tracker
+# Hour Wise
 
-Life Tracker is a personal app for tracking daily life. Version 1 covers user authentication and a dashboard. Version 1.1 adds work and shift scheduling with a weekly and monthly earnings summary. Version 1.2 adds password reset, paid vacation, and a no-signup demo. Later versions will add fitness tracking, nutrition tracking, and personal finance tracking.
+Hour Wise (formerly Life Tracker) is an app for tracking your work, shifts and earnings. Version 1 covers user authentication and a dashboard. Version 1.1 adds work and shift scheduling with a weekly and monthly earnings summary. Version 1.2 adds password reset, paid vacation, and a no-signup demo. Later versions will add fitness tracking, nutrition tracking, and personal finance tracking.
 
-**Live demo:** [lifetracker-md.vercel.app](https://lifetracker-md.vercel.app). Use the **Try the demo** button to explore the app without creating an account.
+**Live demo:** [hour-wise.vercel.app](https://hour-wise.vercel.app). Use the **Try the demo** button to explore the app without creating an account.
 
 ## Why this project exists
 
