@@ -1,10 +1,12 @@
+import { APP_NAME } from "../../lib/app-name";
 import { classNames } from "../../lib/class-names";
+import { LogoMark } from "./LogoMark";
 
 interface BrandProps {
   className?: string;
 }
 
-// The product name with its accent mark, shared by the app shell and the
+// The product name with its logo mark, shared by the app shell and the
 // login and signup pages.
 export function Brand({ className }: BrandProps) {
   return (
@@ -14,11 +16,8 @@ export function Brand({ className }: BrandProps) {
         className,
       )}
     >
-      <span
-        aria-hidden="true"
-        className="h-2.5 w-2.5 rotate-45 rounded-sm bg-accent"
-      />
-      Life Tracker
+      <LogoMark className="h-7 w-7" />
+      {APP_NAME}
     </span>
   );
 }

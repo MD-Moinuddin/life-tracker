@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { z } from "zod";
+import { APP_NAME } from "../lib/app-name";
 
 export const envSchema = z
   .object({
@@ -14,7 +15,7 @@ export const envSchema = z
     JWT_REFRESH_SECRET: z.string().min(1),
     BREVO_API_KEY: z.string().min(1).optional(),
     MAIL_FROM_EMAIL: z.email().optional(),
-    MAIL_FROM_NAME: z.string().min(1).default("Life Tracker"),
+    MAIL_FROM_NAME: z.string().min(1).default(APP_NAME),
   })
   .superRefine((value, ctx) => {
     const isProduction = value.NODE_ENV === "production";

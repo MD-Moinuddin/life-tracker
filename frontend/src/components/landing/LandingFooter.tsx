@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../lib/routes";
 import { BrandLink } from "../layout/BrandLink";
@@ -16,7 +17,7 @@ export function LandingFooter() {
             {LANDING_CTA.signup}
           </Link>
         </nav>
-        <p>{`© ${new Date().getFullYear()} Life Tracker`}</p>
+        <p>{`© ${new Date().getFullYear()} ${APP_NAME}`}</p>
       </div>
     </footer>
   );

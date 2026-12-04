@@ -1,3 +1,4 @@
+import { APP_NAME } from "../../lib/app-name";
 import type { IconName } from "../ui/Icon";
 import { MINI_JOB_MONTHLY_LIMIT_EUROS } from "../../lib/mini-job";
 
@@ -222,4 +223,4 @@ export const FINAL_CTA = {
   lead: "Free to use. Set up your first job in a minute.",
 } as const;
 
-export const FOOTER_LABEL = "Life Tracker";
+export const FOOTER_LABEL = APP_NAME;
