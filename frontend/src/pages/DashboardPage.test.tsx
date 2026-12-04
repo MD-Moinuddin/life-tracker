@@ -146,15 +146,18 @@ describe("DashboardPage", () => {
     renderPage();
 
     expect(await screen.findByText("€96.00")).toBeDefined();
-    expect(screen.getByText("earned · 8h finished")).toBeDefined();
-    expect(screen.getByText("€252.75 · 20h 30m")).toBeDefined();
+    expect(screen.getByText("earned so far · 8h finished")).toBeDefined();
+    expect(screen.getByText("€156.75")).toBeDefined();
+    expect(screen.getByText("still to come · 12h 30m")).toBeDefined();
+    expect(screen.getByText("€252.75")).toBeDefined();
+    expect(screen.getByText("total planned · 20h 30m")).toBeDefined();
   });
 
-  it("shows today's shifts next to the week", async () => {
+  it("shows what is coming up next to the week", async () => {
     renderPage();
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Today" }),
+      await screen.findByRole("heading", { level: 2, name: "Coming up" }),
     ).toBeDefined();
     expect(screen.getByText("Warehouse")).toBeDefined();
   });
@@ -166,19 +169,14 @@ describe("DashboardPage", () => {
     expect(listShifts).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the planned modules as quiet chips, not cards", async () => {
+  it("has no Coming soon row", async () => {
     renderPage();
     await screen.findByText("€96.00");
 
-    const soon = screen.getByRole("region", { name: "Coming soon" });
-    expect(
-      within(soon)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["Fitness", "Nutrition", "Finance"]);
+    expect(screen.queryByText("Coming soon")).toBeNull();
   });
 
-  it("still shows the greeting and the chips when the week cannot be loaded", async () => {
+  it("still shows the greeting when the week cannot be loaded", async () => {
     vi.mocked(getSummary).mockRejectedValue(new Error("network down"));
     renderPage();
 
@@ -186,14 +184,14 @@ describe("DashboardPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Good evening, Md" }),
     ).toBeDefined();
-    expect(screen.getByRole("region", { name: "Coming soon" })).toBeDefined();
   });
 
-  it("floats the Add shift button on a phone", async () => {
+  it("keeps the Add shift button in the page header, also on a phone", async () => {
     renderPage();
 
     const add = await screen.findByRole("button", { name: "Add shift" });
-    expect(add.className).toContain("max-sm:fixed");
+    expect(add.className).not.toContain("fixed");
+    expect(add.closest("header")).not.toBeNull();
   });
 
   it("adds a shift from a dialog and refreshes the week and the shifts", async () => {
@@ -229,7 +227,7 @@ describe("DashboardPage", () => {
 
     expect(await screen.findByText("Add your first job")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Add shift" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Today" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Coming up" })).toBeNull();
   });
 
   it("keeps the set-up steps until the first shift, and then offers the shift dialog", async () => {
@@ -246,7 +244,7 @@ describe("DashboardPage", () => {
   it("has no accessibility violations once everything has loaded", async () => {
     const { container } = renderPage();
     await screen.findByText("€96.00");
-    await screen.findByRole("heading", { level: 2, name: "Today" });
+    await screen.findByRole("heading", { level: 2, name: "Coming up" });
 
     expect((await axe(container)).violations).toHaveLength(0);
   });
@@ -295,7 +293,9 @@ describe("DashboardPage", () => {
       );
       expect(card.getByText("32h")).toBeDefined();
       expect(card.getByText("left of 80h")).toBeDefined();
-      expect(card.getByText("Next: 28 Dec to 29 Dec")).toBeDefined();
+      expect(
+        card.getByText("40h taken · 8h planned · Next: 28 Dec to 29 Dec"),
+      ).toBeDefined();
       expect(listLeave).toHaveBeenCalledWith({
         from: "2026-01-01",
         to: "2026-12-31",
@@ -306,7 +306,7 @@ describe("DashboardPage", () => {
       vi.mocked(listLeave).mockResolvedValue([booked]);
       renderPage();
 
-      await screen.findByText("Nothing planned");
+      await screen.findByText("40h taken · Nothing planned");
     });
 
     it("ignores the leave of a job that does not track vacation", async () => {
@@ -386,7 +386,6 @@ describe("DashboardPage", () => {
         screen.queryByRole("region", { name: "Paid vacation" }),
       ).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
-      expect(screen.getByRole("region", { name: "Coming soon" })).toBeDefined();
     });
 
     it("books leave from the card and reloads the leave", async () => {

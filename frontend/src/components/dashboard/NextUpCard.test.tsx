@@ -20,7 +20,7 @@ const ready = (shifts: Shift[]): LoadState<Shift[]> => ({
 });
 
 describe("NextUpCard", () => {
-  it("shows today's shifts under a Today heading", () => {
+  it("shows today's shifts and the next one after them under a Coming up heading", () => {
     renderCard(
       ready([
         makeShift({ id: "a", date: "2026-10-03", startTime: "10:00" }),
@@ -30,10 +30,29 @@ describe("NextUpCard", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 2, name: "Today" }),
+      screen.getByRole("heading", { level: 2, name: "Coming up" }),
     ).toBeDefined();
-    expect(screen.getByText("2 shifts")).toBeDefined();
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByText("2 shifts today")).toBeDefined();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("adds only the next two shifts after today's", () => {
+    renderCard(
+      ready([
+        makeShift({ id: "a", date: "2026-10-03" }),
+        makeShift({ id: "b", date: "2026-10-04" }),
+        makeShift({ id: "c", date: "2026-10-05" }),
+        makeShift({ id: "d", date: "2026-10-06" }),
+      ]),
+    );
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("says how many shifts are today when there is just one", () => {
+    renderCard(ready([makeShift({ date: "2026-10-03" })]));
+
+    expect(screen.getByText("1 shift today")).toBeDefined();
   });
 
   it("highlights the first of today's shifts as the next one", () => {
@@ -53,7 +72,7 @@ describe("NextUpCard", () => {
     renderCard(ready([makeShift({ date: "2026-10-04" })]));
 
     expect(
-      screen.getByRole("heading", { level: 2, name: "Next up" }),
+      screen.getByRole("heading", { level: 2, name: "Coming up" }),
     ).toBeDefined();
     expect(
       screen.getByText("Nothing today. Your next shift is tomorrow."),

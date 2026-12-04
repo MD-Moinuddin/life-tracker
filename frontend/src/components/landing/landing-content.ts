@@ -1,4 +1,5 @@
 import type { IconName } from "../ui/Icon";
+import { MINI_JOB_MONTHLY_LIMIT_EUROS } from "../../lib/mini-job";
 
 // All landing page copy and the example figures live here, so changing the
 // wording never means editing a component. Money stays a string, as in the API.
@@ -135,7 +136,7 @@ export const LANDING_FEATURES: readonly LandingFeature[] = [
   {
     title: "Made for your phone",
     description:
-      "A list or a week view, a bottom tab bar and a floating button, so you can log a shift in seconds.",
+      "A list or a week view and a bottom tab bar, so you can log a shift in seconds.",
     icon: "smartphone",
     colorIndex: 0,
   },
@@ -149,7 +150,7 @@ export const MINI_JOB_SPOTLIGHT = {
   lead: "Plan your shifts for the month and watch your planned earnings against the limit. The warning shows up while you can still change your plans.",
   caption: "Planned this month (example)",
   sliderLabel: "Try different planned earnings",
-  limit: 540,
+  limit: MINI_JOB_MONTHLY_LIMIT_EUROS,
   min: 100,
   max: 620,
   step: 10,

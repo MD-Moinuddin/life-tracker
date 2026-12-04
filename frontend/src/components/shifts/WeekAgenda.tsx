@@ -1,7 +1,7 @@
 import { classNames } from "../../lib/class-names";
 import { addDays } from "../../lib/dates";
 import type { Leave } from "../../lib/leave-api";
-import { leaveDaysIn, leaveDaysInWeek } from "../../lib/leave-days";
+import { leaveDaysIn } from "../../lib/leave-days";
 import { relativeDayLabel } from "../../lib/relative-day";
 import { formatDay } from "../../lib/shift-format";
 import { totalsLine, totalsOf } from "../../lib/shift-groups";
@@ -11,6 +11,7 @@ import { cardClassName } from "../ui/Card";
 import { EYEBROW_CLASSES } from "../ui/eyebrow";
 import { Icon } from "../ui/Icon";
 import { ShiftRow } from "./ShiftRow";
+import { weekDayId } from "./WeekDayStrip";
 
 interface WeekAgendaProps {
   shifts: Shift[];
@@ -42,14 +43,9 @@ export function WeekAgenda({
   const days = Array.from({ length: 7 }, (_, index) =>
     addDays(weekStart, index),
   );
-  const totals = totalsOf(shifts);
-  const leaveDays = leaveDaysInWeek(leave, weekStart);
 
   return (
     <>
-      <p className="mb-1 text-center text-sm text-ink-muted">
-        {totalsLine(totals, leaveDays, { hideNoShifts: true })}
-      </p>
       <ol>
         {days.map((day) => {
           const dayShifts = shifts
@@ -63,8 +59,9 @@ export function WeekAgenda({
           return (
             <li
               key={day}
+              id={weekDayId(day)}
+              className="mb-2 scroll-mt-32"
               aria-current={day === today ? "date" : undefined}
-              className="mb-2"
             >
               <div className="flex flex-wrap items-baseline gap-x-2.5 py-2">
                 <h2

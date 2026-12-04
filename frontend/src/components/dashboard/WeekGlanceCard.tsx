@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { LoadState } from "../../hooks/useLoad";
 import { formatEuro } from "../../lib/money";
-import { progressPercent } from "../../lib/progress";
+import { MONEY_LABELS } from "../../lib/money-labels";
 import { ROUTES } from "../../lib/routes";
 import { formatDateRange, formatDuration } from "../../lib/shift-format";
 import type { Summary } from "../../lib/summary-api";
@@ -10,6 +10,8 @@ import {
   hasLeave,
   plannedWithLeave,
   rowHasLeave,
+  stillToComeMinutesWithLeave,
+  stillToComeWithLeave,
 } from "../../lib/summary-totals";
 import { LoadBoundary } from "../LoadBoundary";
 import { buttonClassName } from "../ui/Button";
@@ -35,9 +37,19 @@ function WeekSkeleton() {
   );
 }
 
+// A figure with its label under it. The label comes first in the markup, so a
+// screen reader says what the figure is before the figure.
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col-reverse">
+      <dt className="text-sm text-ink-muted">{label}</dt>
+      <dd className="text-xl font-bold text-ink">{value}</dd>
+    </div>
+  );
+}
+
 function WeekContent({ summary }: { summary: Summary }) {
   const { totals } = summary;
-  const percent = progressPercent(totals.earnedMinutes, totals.plannedMinutes);
   const withLeave = rowHasLeave(totals);
 
   // A week with only paid leave has content too.
@@ -59,8 +71,8 @@ function WeekContent({ summary }: { summary: Summary }) {
       </p>
       <p className="text-sm text-ink-muted tabular-nums">
         {withLeave
-          ? `earned · worked ${formatEuro(totals.earnedAmount)} + paid leave ${formatEuro(totals.leave.earnedAmount)}`
-          : `earned · ${formatDuration(totals.earnedMinutes)} finished`}
+          ? `${MONEY_LABELS.earned} · worked ${formatEuro(totals.earnedAmount)} + paid leave ${formatEuro(totals.leave.earnedAmount)}`
+          : `${MONEY_LABELS.earned} · ${formatDuration(totals.earnedMinutes)} finished`}
       </p>
       <ProgressBar
         value={totals.earnedMinutes}
@@ -69,15 +81,16 @@ function WeekContent({ summary }: { summary: Summary }) {
         valueText={`${formatDuration(totals.earnedMinutes)} of ${formatDuration(totals.plannedMinutes)}`}
         className="mt-4"
       />
-      <p className="mt-2 flex justify-between gap-3 text-sm text-ink-muted tabular-nums">
-        <span>
-          <span className="font-semibold text-ink">{`${percent}%`}</span>
-          {" of planned hours done"}
-        </span>
-        <span>
-          {`${formatEuro(plannedWithLeave(totals))} · ${formatDuration(totals.plannedMinutes + totals.leave.plannedMinutes)}`}
-        </span>
-      </p>
+      <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
+        <Figure
+          label={`${MONEY_LABELS.stillToCome} · ${formatDuration(stillToComeMinutesWithLeave(totals))}`}
+          value={formatEuro(stillToComeWithLeave(totals))}
+        />
+        <Figure
+          label={`${MONEY_LABELS.total} · ${formatDuration(totals.plannedMinutes + totals.leave.plannedMinutes)}`}
+          value={formatEuro(plannedWithLeave(totals))}
+        />
+      </dl>
       <Link
         to={ROUTES.summary}
         className={buttonClassName("secondary", "normal", "mt-4")}
@@ -94,7 +107,7 @@ function WeekContent({ summary }: { summary: Summary }) {
 export function WeekGlanceCard({ state }: WeekGlanceCardProps) {
   return (
     <Card padded className="px-6">
-      <h2 className={EYEBROW_CLASSES}>Week at a glance</h2>
+      <h2 className={EYEBROW_CLASSES}>This week</h2>
       {state.status === "ready" && (
         <p className="mt-0.5 text-sm text-ink-muted">
           {formatDateRange(state.data.from, state.data.to)}

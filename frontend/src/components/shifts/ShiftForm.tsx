@@ -22,6 +22,8 @@ import { Textarea } from "../ui/Textarea";
 interface ShiftFormProps {
   jobs: (Pick<Job, "id" | "name"> & { hourlyRate?: string })[];
   initialValues?: ShiftInput;
+  // The date a new shift starts on, instead of today.
+  defaultDate?: string;
   submitLabel: string;
   onSubmit: (values: ShiftInput) => Promise<void>;
   onCancel?: () => void;
@@ -128,6 +130,7 @@ function Summary({
 export function ShiftForm({
   jobs,
   initialValues,
+  defaultDate,
   submitLabel,
   onSubmit,
   onCancel,
@@ -141,7 +144,7 @@ export function ShiftForm({
       jobId:
         initialValues?.jobId ??
         (jobs.length === 1 ? (jobs[0]?.id ?? "") : remembered),
-      date: initialValues?.date ?? localNow().slice(0, 10),
+      date: initialValues?.date ?? defaultDate ?? localNow().slice(0, 10),
       startTime: initialValues?.startTime ?? "",
       endTime: initialValues?.endTime ?? "",
       breakMinutes: initialValues?.breakMinutes ?? 0,

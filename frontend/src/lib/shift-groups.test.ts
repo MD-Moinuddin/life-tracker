@@ -18,6 +18,46 @@ describe("totalsOf", () => {
 
     expect(totals).toEqual({ count: 2, minutes: 720, cents: 14400 });
   });
+
+  // The Summary rounds once per job from the job's total minutes. The lists
+  // must give the same figure, or a week reads 1 cent apart on two screens.
+  const dominos = {
+    id: "job-d",
+    name: "Domino's",
+    hourlyRate: "13.90",
+    type: "part_time" as const,
+  };
+  const brose = {
+    id: "job-b",
+    name: "Brose Arena",
+    hourlyRate: "13.90",
+    type: "mini_job" as const,
+  };
+
+  it("rounds once per job from its total minutes, not once per shift", () => {
+    // Each shift alone rounds to 101.01 + 86.88 + 83.40 + 86.88 = 358.17,
+    // but 1546 minutes x 13.90 / 60 = 358.1567, which is 358.16.
+    const totals = totalsOf(
+      [436, 375, 360, 375].map((workedMinutes) =>
+        makeShift({ job: dominos, jobId: dominos.id, workedMinutes }),
+      ),
+    );
+
+    expect(totals.cents).toBe(35816);
+  });
+
+  it("adds up the rounded amounts of different jobs", () => {
+    const totals = totalsOf([
+      makeShift({ job: dominos, jobId: dominos.id, workedMinutes: 436 }),
+      makeShift({ job: dominos, jobId: dominos.id, workedMinutes: 375 }),
+      makeShift({ job: brose, jobId: brose.id, workedMinutes: 360 }),
+    ]);
+
+    // Domino's: 811 min = 187.8817 -> 187.88 (the shifts alone give 187.89),
+    // plus Brose Arena's 360 min = 83.40.
+    expect(totals.cents).toBe(18788 + 8340);
+    expect(totals.minutes).toBe(1171);
+  });
 });
 
 describe("totalsLine", () => {

@@ -1,10 +1,14 @@
 import { jobColor } from "../../lib/job-color";
 import { formatEuro } from "../../lib/money";
-import { progressPercent } from "../../lib/progress";
+import { MONEY_LABELS } from "../../lib/money-labels";
 import { formatDateRange, formatDuration } from "../../lib/shift-format";
 import type { Summary, SummaryLeave } from "../../lib/summary-api";
-import { earningsShares } from "../../lib/summary-share";
-import { plannedWithLeave, rowHasLeave } from "../../lib/summary-totals";
+import { earningsShares, hasSeveralEarners } from "../../lib/summary-share";
+import {
+  rowHasLeave,
+  stillToComeMinutesWithLeave,
+  stillToComeWithLeave,
+} from "../../lib/summary-totals";
 import { JobTypeBadge } from "../jobs/JobTypeBadge";
 import { Card } from "../ui/Card";
 import { Icon } from "../ui/Icon";
@@ -69,6 +73,8 @@ function LeaveBox({ leave }: { leave: SummaryLeave }) {
 export function SummaryJobCards({ summary }: SummaryJobCardsProps) {
   const { jobs } = summary;
   const shares = earningsShares(jobs);
+  // Only worth saying when the earnings are split between jobs.
+  const showShares = hasSeveralEarners(jobs);
   const mixedTypes = new Set(jobs.map((job) => job.type)).size > 1;
 
   return (
@@ -78,7 +84,6 @@ export function SummaryJobCards({ summary }: SummaryJobCardsProps) {
     >
       {jobs.map((job, index) => {
         const hasLeave = rowHasLeave(job);
-        const percent = progressPercent(job.earnedMinutes, job.plannedMinutes);
         return (
           <li key={job.jobId}>
             <Card
@@ -91,14 +96,14 @@ export function SummaryJobCards({ summary }: SummaryJobCardsProps) {
               </div>
               <div className="mt-3 grid grid-cols-2 gap-4">
                 <Figure
-                  label={hasLeave ? "Worked" : "Earned"}
+                  label={hasLeave ? "Worked so far" : MONEY_LABELS.earned}
                   amount={job.earnedAmount}
                   minutes={job.earnedMinutes}
                 />
                 <Figure
-                  label="Planned"
-                  amount={plannedWithLeave(job)}
-                  minutes={job.plannedMinutes + job.leave.plannedMinutes}
+                  label={MONEY_LABELS.stillToCome}
+                  amount={stillToComeWithLeave(job)}
+                  minutes={stillToComeMinutesWithLeave(job)}
                 />
                 {hasLeave && <LeaveBox leave={job.leave} />}
               </div>
@@ -109,10 +114,11 @@ export function SummaryJobCards({ summary }: SummaryJobCardsProps) {
                 valueText={`${formatDuration(job.earnedMinutes)} of ${formatDuration(job.plannedMinutes)}`}
                 className="mt-4"
               />
-              <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm text-ink-muted">
-                <span>{`${percent}% of planned hours done`}</span>
-                <span>{`${shares[index]}% of your earnings`}</span>
-              </p>
+              {showShares && (
+                <p className="mt-2 text-sm text-ink-muted">
+                  {`${shares[index]}% of your earnings`}
+                </p>
+              )}
             </Card>
           </li>
         );

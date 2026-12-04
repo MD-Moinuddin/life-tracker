@@ -2,45 +2,28 @@ import { Link } from "react-router-dom";
 import { classNames } from "../../lib/class-names";
 import { jobColor } from "../../lib/job-color";
 import type { JobWithShiftCount } from "../../lib/jobs-api";
+import { miniJobLimitLabel } from "../../lib/mini-job";
 import { formatEuro } from "../../lib/money";
 import { pluralize } from "../../lib/plural";
 import { jobPath } from "../../lib/routes";
-import { tracksVacation } from "../../lib/vacation";
-import { ActionMenu } from "../ui/ActionMenu";
-import type { ActionMenuItem } from "../ui/ActionMenu";
 import { cardClassName } from "../ui/Card";
+import { Icon } from "../ui/Icon";
 import { JobTypeBadge } from "./JobTypeBadge";
 
 interface JobListProps {
   jobs: JobWithShiftCount[];
-  onEdit: (job: JobWithShiftCount) => void;
-  onDelete: (job: JobWithShiftCount) => void;
-  // Offered in the menu of a job that tracks paid vacation.
-  onAddLeave?: (job: JobWithShiftCount) => void;
 }
 
 const CARD_CLASSES = classNames(
-  "relative border-l-4 py-3 pr-2 pl-3.5 sm:py-4 sm:pl-4",
-  "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent",
+  "relative border-l-4 py-3 pr-3 pl-3.5 sm:py-4 sm:pl-4",
+  "has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent",
 );
 
-// One card per job, in a grid that grows with the screen. The job's colour is
-// the left edge and the monogram, the same colour its shifts and summary use.
-export function JobList({ jobs, onEdit, onDelete, onAddLeave }: JobListProps) {
-  function actionsFor(job: JobWithShiftCount): ActionMenuItem[] {
-    return [
-      { label: "Edit job", onSelect: () => onEdit(job) },
-      ...(onAddLeave && tracksVacation(job)
-        ? [{ label: "Add paid leave", onSelect: () => onAddLeave(job) }]
-        : []),
-      {
-        label: "Delete job…",
-        tone: "danger",
-        onSelect: () => onDelete(job),
-      },
-    ];
-  }
-
+// One card per job, in a grid that grows with the screen. The whole card opens
+// the job (the "›" says so); editing and deleting are on the job's page. The
+// job's colour is the left edge and the monogram, the same colour its shifts
+// and summary use.
+export function JobList({ jobs }: JobListProps) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {jobs.map((job) => {
@@ -70,14 +53,19 @@ export function JobList({ jobs, onEdit, onDelete, onAddLeave }: JobListProps) {
                 >
                   {job.name}
                 </Link>
-                <JobTypeBadge type={job.type} />
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <JobTypeBadge type={job.type} />
+                  {job.type === "mini_job" && (
+                    <span className="text-sm text-ink-muted">
+                      {miniJobLimitLabel()}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="relative z-10 -mt-1">
-                <ActionMenu
-                  label={`Actions for ${job.name}`}
-                  items={actionsFor(job)}
-                />
-              </div>
+              <Icon
+                name="chevron-right"
+                className="mt-2.5 h-5 w-5 shrink-0 text-ink-muted"
+              />
             </div>
             <p className="mt-3 flex items-baseline justify-between gap-2 pr-2 max-sm:mt-2 max-sm:pl-14">
               <span>

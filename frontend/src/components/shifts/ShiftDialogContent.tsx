@@ -9,6 +9,7 @@ import { ShiftForm } from "./ShiftForm";
 interface ShiftDialogContentProps {
   jobs: LoadState<JobWithShiftCount[]>;
   initialValues?: ShiftInput;
+  defaultDate?: string;
   submitLabel: string;
   onSubmit: (values: ShiftInput) => Promise<void>;
   onClose: () => void;
@@ -19,6 +20,7 @@ interface ShiftDialogContentProps {
 export function ShiftDialogContent({
   jobs,
   initialValues,
+  defaultDate,
   submitLabel,
   onSubmit,
   onClose,
@@ -47,6 +49,7 @@ export function ShiftDialogContent({
     <ShiftForm
       jobs={jobs.data}
       initialValues={initialValues}
+      defaultDate={defaultDate}
       submitLabel={submitLabel}
       onSubmit={onSubmit}
       onCancel={onClose}

@@ -11,6 +11,7 @@ import { ShiftDialogContent } from "../components/shifts/ShiftDialogContent";
 import { ShiftSections } from "../components/shifts/ShiftSections";
 import { WeekView } from "../components/shifts/WeekView";
 import { Button } from "../components/ui/Button";
+import { Icon } from "../components/ui/Icon";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { useLoad } from "../hooks/useLoad";
 import { useToast } from "../hooks/useToast";
@@ -33,20 +34,24 @@ function toShiftInput(shift: Shift): ShiftInput {
   };
 }
 
-type View = "list" | "week";
+type View = "upcoming" | "history" | "week";
 
+// One switch for all three ways to look at shifts.
 const VIEW_OPTIONS = [
-  { value: "list", label: "List", icon: "list" },
-  { value: "week", label: "Week", icon: "calendar" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "history", label: "History" },
+  { value: "week", label: "Week" },
 ] as const;
 
 export function ShiftsPage() {
   const toast = useToast();
-  const [view, setView] = useState<View>("list");
+  const [view, setView] = useState<View>("upcoming");
   // Count shift and leave changes, so the week view knows what to fetch again.
   const [version, setVersion] = useState(0);
   const [leaveVersion, setLeaveVersion] = useState(0);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  // The day an empty week column was pressed on; the shift starts there.
+  const [addDate, setAddDate] = useState<string | undefined>(undefined);
   const [editingShift, setEditingShift] = useState<Shift | null>(null);
   const [deletingShift, setDeletingShift] = useState<Shift | null>(null);
   const [isAddLeaveOpen, setIsAddLeaveOpen] = useState(false);
@@ -74,7 +79,7 @@ export function ShiftsPage() {
 
   async function handleCreate(values: ShiftInput) {
     await createShift(values);
-    setIsAddOpen(false);
+    closeAdd();
     reloadShifts();
     toast.show("Shift added");
   }
@@ -100,6 +105,11 @@ export function ShiftsPage() {
     toast.show("Paid leave deleted");
   }
 
+  function closeAdd() {
+    setIsAddOpen(false);
+    setAddDate(undefined);
+  }
+
   function closeLeaveDialog() {
     setIsAddLeaveOpen(false);
     setEditingLeave(null);
@@ -107,10 +117,11 @@ export function ShiftsPage() {
 
   const viewSwitch = (
     <SegmentedControl
-      label="View"
+      label="Show shifts"
       options={VIEW_OPTIONS}
       value={view}
       onChange={setView}
+      fillOnPhone
     />
   );
 
@@ -124,27 +135,26 @@ export function ShiftsPage() {
               <Button
                 size="compact"
                 variant="secondary"
-                className="max-sm:hidden"
+                aria-label="Add paid leave"
                 onClick={() => setIsAddLeaveOpen(true)}
               >
-                Add paid leave
+                <Icon name="sun" className="h-4 w-4" />
+                {/* Short on a phone, where the header is crowded. */}
+                <span className="max-sm:hidden">Add paid leave</span>
+                <span className="sm:hidden">Leave</span>
               </Button>
             )}
-            <AddButton
-              label="Add shift"
-              floating
-              onClick={() => setIsAddOpen(true)}
-            />
+            <AddButton label="Add shift" onClick={() => setIsAddOpen(true)} />
           </div>
         }
       />
 
-      {/* Room at the bottom of a phone for the floating Add shift button. */}
-      <div className="max-sm:pb-20">
-        {view === "list" ? (
+      <div>
+        {view !== "week" ? (
           <ShiftSections
             lists={lists}
-            toolbarEnd={viewSwitch}
+            tab={view}
+            switcher={viewSwitch}
             onEdit={setEditingShift}
             onDelete={setDeletingShift}
             onEditLeave={setEditingLeave}
@@ -154,8 +164,12 @@ export function ShiftsPage() {
           <WeekView
             version={version}
             leaveVersion={leaveVersion}
-            toolbarEnd={viewSwitch}
+            switcher={viewSwitch}
             jobs={loadedJobs}
+            onAddShift={(date) => {
+              setAddDate(date);
+              setIsAddOpen(true);
+            }}
             onEdit={setEditingShift}
             onDelete={setDeletingShift}
             onEditLeave={setEditingLeave}
@@ -164,17 +178,14 @@ export function ShiftsPage() {
         )}
       </div>
 
-      <Modal
-        open={isAddOpen}
-        title="Add a shift"
-        onClose={() => setIsAddOpen(false)}
-      >
+      <Modal open={isAddOpen} title="Add a shift" onClose={closeAdd}>
         {isAddOpen && (
           <ShiftDialogContent
             jobs={jobs.state}
+            defaultDate={addDate}
             submitLabel="Add shift"
             onSubmit={handleCreate}
-            onClose={() => setIsAddOpen(false)}
+            onClose={closeAdd}
           />
         )}
       </Modal>

@@ -4,7 +4,8 @@ import { classNames } from "../../lib/class-names";
 export type CardVariant = "plain" | "interactive";
 
 const BASE = "rounded-card border border-border bg-surface shadow-card";
-const INTERACTIVE = "transition-colors hover:border-accent hover:bg-page";
+const INTERACTIVE =
+  "transition duration-150 hover:border-accent hover:bg-page active:scale-[0.995]";
 
 // The standard padding of a content card. Popovers and the login card choose
 // their own on purpose.

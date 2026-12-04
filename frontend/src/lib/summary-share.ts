@@ -1,6 +1,12 @@
 import type { SummaryJob } from "./summary-api";
 import { earnedWithLeave } from "./summary-totals";
 
+// Whether two or more jobs earned something, so that a split between them says
+// anything. With one earning job the share is always 100%.
+export function hasSeveralEarners(jobs: readonly SummaryJob[]): boolean {
+  return jobs.filter((job) => Number(earnedWithLeave(job)) > 0).length >= 2;
+}
+
 // Each job's share of the period's earnings (worked pay plus earned paid
 // leave, the same figure as the Earned stat), in whole percent. Plain rounding
 // can add up to 99 or 101, so the leftover points go to the largest

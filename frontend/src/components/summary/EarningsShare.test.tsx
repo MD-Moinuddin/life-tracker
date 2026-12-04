@@ -78,15 +78,30 @@ describe("EarningsShare", () => {
     ).toBeDefined();
   });
 
-  it("shows a job that earned only leave", () => {
+  it("shows a job that earned only leave next to one that worked", () => {
     render(
       <EarningsShare
-        jobs={[{ ...job("a", "Cafe", "0.00"), leave: leave40h }]}
+        jobs={[
+          { ...job("a", "Cafe", "0.00"), leave: leave40h },
+          job("b", "Restaurant", "560.00"),
+        ]}
       />,
     );
 
     expect(
-      screen.getByRole("img", { name: "Share of earnings: Cafe 100%" }),
+      screen.getByRole("img", {
+        name: "Share of earnings: Cafe 50%, Restaurant 50%",
+      }),
     ).toBeDefined();
+  });
+
+  it("renders nothing while only one job has earned, as the bar would be one colour", () => {
+    const { container } = render(
+      <EarningsShare
+        jobs={[job("a", "Cafe", "84.00"), job("b", "Restaurant", "0.00")]}
+      />,
+    );
+
+    expect(container.innerHTML).toBe("");
   });
 });

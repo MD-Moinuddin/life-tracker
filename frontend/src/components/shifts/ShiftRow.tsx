@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { PHONE_QUERY } from "../../lib/breakpoints";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { classNames } from "../../lib/class-names";
 import { jobColor } from "../../lib/job-color";
 import { relativeDayLabel } from "../../lib/relative-day";
@@ -6,24 +9,24 @@ import {
   formatDay,
   formatDuration,
   formatTimeRange,
-  formatTimeSpan,
 } from "../../lib/shift-format";
 import type { Shift } from "../../lib/shifts-api";
-import { JobTypeBadge } from "../jobs/JobTypeBadge";
 import { ActionMenu } from "../ui/ActionMenu";
 import type { ActionMenuItem } from "../ui/ActionMenu";
 import { DateTile } from "./DateTile";
+import { ShiftActionSheet } from "./ShiftActionSheet";
 
 interface ShiftRowProps {
   shift: Shift;
   today: string;
   // The next shift to start: drawn with a soft highlight.
   isNext?: boolean;
-  // Show the job's type badge. Rows of one type leave it to the group.
-  showType?: boolean;
   // Name the day ("Today", "Tomorrow") on the row. Off where a heading already
   // names the day.
   showRelativeDay?: boolean;
+  // With these the row can be pressed: on a screen it edits the shift, on a
+  // phone it offers Edit and Delete in a sheet. A "..." menu (not on a phone)
+  // keeps both too.
   onEdit?: (shift: Shift) => void;
   onDelete?: (shift: Shift) => void;
 }
@@ -36,11 +39,12 @@ export function ShiftRow({
   shift,
   today,
   isNext = false,
-  showType = false,
   showRelativeDay = true,
   onEdit,
   onDelete,
 }: ShiftRowProps) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const relative = showRelativeDay ? relativeDayLabel(shift.date, today) : null;
   const actions: ActionMenuItem[] = [];
   if (onEdit) {
@@ -54,16 +58,24 @@ export function ShiftRow({
     });
   }
 
-  return (
-    <li
-      className={classNames(
-        "flex items-center gap-3 border-l-4 py-2.5 pr-1 pl-3 first:rounded-t-card last:rounded-b-card sm:gap-4 sm:py-3 sm:pr-3 sm:pl-4",
-        jobColor(shift.jobId).edge,
-        isNext && "bg-accent-soft/40",
-      )}
-    >
+  // A phone needs the sheet only when there is more than one thing to do.
+  const opensSheet = isPhone && onEdit !== undefined && onDelete !== undefined;
+  const isPressable = onEdit !== undefined || onDelete !== undefined;
+
+  function handlePress() {
+    if (opensSheet) {
+      setIsSheetOpen(true);
+    } else if (onEdit) {
+      onEdit(shift);
+    } else {
+      onDelete?.(shift);
+    }
+  }
+
+  const content = (
+    <>
       <DateTile date={shift.date} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 text-left">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <p className="min-w-0 truncate font-semibold text-ink">
             {shift.job.name}
@@ -80,19 +92,13 @@ export function ShiftRow({
               {relative}
             </span>
           )}
-          {/* The colour edge and the name tell jobs apart on a phone. */}
-          {showType && (
-            <span className="max-sm:hidden">
-              <JobTypeBadge type={shift.job.type} />
-            </span>
-          )}
         </div>
-        <p className="text-sm whitespace-nowrap text-ink-muted tabular-nums">
+        <p className="text-sm text-ink-muted tabular-nums">
           <span className="sr-only">
             {`${formatDay(shift.date)}, ${formatTimeRange(shift)}, ${formatDuration(shift.workedMinutes)}`}
           </span>
           <span aria-hidden="true">
-            {`${formatTimeSpan(shift)} · ${formatDuration(shift.workedMinutes)}`}
+            {`${formatTimeRange(shift)} · ${formatDuration(shift.workedMinutes)}`}
           </span>
         </p>
         {shift.notes && (
@@ -102,7 +108,33 @@ export function ShiftRow({
       <p className="font-semibold text-ink tabular-nums">
         {formatCents(shiftEarningsCents(shift))}
       </p>
-      {actions.length > 0 ? (
+    </>
+  );
+
+  return (
+    <li
+      className={classNames(
+        "flex items-center border-l-4 first:rounded-t-card last:rounded-b-card",
+        jobColor(shift.jobId).edge,
+        isNext && "bg-accent-soft/40",
+      )}
+    >
+      {isPressable ? (
+        <button
+          type="button"
+          aria-label={`${opensSheet ? "Actions for" : "Edit"} ${describeShift(shift)}`}
+          onClick={handlePress}
+          className={
+            ROW_CLASSES +
+            " cursor-pointer hover:bg-neutral-soft/60 active:bg-neutral-soft"
+          }
+        >
+          {content}
+        </button>
+      ) : (
+        <div className={ROW_CLASSES}>{content}</div>
+      )}
+      {isPhone ? null : actions.length > 0 ? (
         <ActionMenu
           label={`Actions for ${describeShift(shift)}`}
           items={actions}
@@ -111,6 +143,23 @@ export function ShiftRow({
         // Keeps the columns aligned on read-only lists.
         <span aria-hidden="true" className="w-9 shrink-0" />
       )}
+      {isSheetOpen && onEdit && onDelete && (
+        <ShiftActionSheet
+          shift={shift}
+          onClose={() => setIsSheetOpen(false)}
+          onEdit={() => {
+            setIsSheetOpen(false);
+            onEdit(shift);
+          }}
+          onDelete={() => {
+            setIsSheetOpen(false);
+            onDelete(shift);
+          }}
+        />
+      )}
     </li>
   );
 }
+
+const ROW_CLASSES =
+  "flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 pl-3 transition-colors sm:gap-4 sm:py-3 sm:pl-4";

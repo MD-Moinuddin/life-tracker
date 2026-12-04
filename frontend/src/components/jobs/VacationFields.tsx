@@ -61,7 +61,7 @@ export function VacationFields({
           />
           <span
             aria-hidden="true"
-            className="absolute top-2 left-1 h-7 w-12 rounded-full bg-control-border transition-colors after:absolute after:top-[3px] after:left-[3px] after:h-[22px] after:w-[22px] after:rounded-full after:bg-surface after:shadow-card after:transition-all after:content-[''] peer-checked:bg-accent peer-checked:after:left-[23px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-60"
+            className="absolute top-2 left-1 h-7 w-12 rounded-full bg-control-border transition-colors after:absolute after:top-[3px] after:left-[3px] after:h-[22px] after:w-[22px] after:rounded-full after:bg-surface after:shadow-card after:transition-all after:content-[''] peer-checked:bg-accent peer-checked:after:left-[23px] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent peer-disabled:opacity-60"
           />
         </label>
       </div>

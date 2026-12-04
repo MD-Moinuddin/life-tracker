@@ -5,47 +5,54 @@ import { SummaryHero } from "./SummaryHero";
 import source from "./SummaryHero.tsx?raw";
 
 describe("SummaryHero", () => {
-  it("shows earned, planned and progress", () => {
-    render(
-      <SummaryHero
-        totals={{
-          earnedMinutes: 720,
-          plannedMinutes: 2265,
-          earnedAmount: "174.00",
-          plannedAmount: "549.00",
-          leave: noLeave,
-        }}
-      />,
-    );
+  const week = {
+    earnedMinutes: 720,
+    plannedMinutes: 2265,
+    earnedAmount: "174.00",
+    plannedAmount: "549.00",
+    leave: noLeave,
+  };
+
+  it("says in one sentence how much is earned of how much is planned", () => {
+    render(<SummaryHero totals={week} />);
 
     const totals = screen.getByRole("region", { name: "Totals" });
-    expect(within(totals).getByText("€174.00")).toBeDefined();
-    expect(within(totals).getByText("12h finished")).toBeDefined();
-    expect(within(totals).getByText("€549.00")).toBeDefined();
-    expect(within(totals).getByText("37h 45m scheduled")).toBeDefined();
-    expect(within(totals).getByText("32%")).toBeDefined();
+    expect(totals.querySelector("p")?.textContent).toBe(
+      "You have earned €174.00 of €549.00 planned.",
+    );
   });
 
-  it("reads the progress bar as hours done of hours planned", () => {
-    render(
-      <SummaryHero
-        totals={{
-          earnedMinutes: 720,
-          plannedMinutes: 2265,
-          earnedAmount: "174.00",
-          plannedAmount: "549.00",
-          leave: noLeave,
-        }}
-      />,
-    );
+  it("shows earned so far, still to come and total planned, which add up", () => {
+    render(<SummaryHero totals={week} />);
+
+    const totals = within(screen.getByRole("region", { name: "Totals" }));
+    expect(totals.getByText("earned so far")).toBeDefined();
+    expect(totals.getByText("12h finished")).toBeDefined();
+    expect(totals.getByText("still to come")).toBeDefined();
+    // 549.00 - 174.00, and 37h 45m - 12h.
+    expect(totals.getByText("€375.00")).toBeDefined();
+    expect(totals.getByText("25h 45m to go")).toBeDefined();
+    expect(totals.getByText("total planned")).toBeDefined();
+    expect(totals.getAllByText("€549.00").length).toBeGreaterThan(0);
+    expect(totals.getByText("37h 45m scheduled")).toBeDefined();
+  });
+
+  it("no longer shows a percentage", () => {
+    render(<SummaryHero totals={week} />);
+
+    expect(screen.queryByText(/%/)).toBeNull();
+  });
+
+  it("reads the bar as the amount earned of the amount planned", () => {
+    render(<SummaryHero totals={week} />);
 
     const bar = screen.getByRole("progressbar", {
-      name: "Planned hours finished",
+      name: "Planned earnings so far",
     });
-    expect(bar.getAttribute("aria-valuetext")).toBe("12h of 37h 45m");
+    expect(bar.getAttribute("aria-valuetext")).toBe("€174.00 of €549.00");
   });
 
-  it("shows 0% when nothing is planned", () => {
+  it("handles a period with nothing planned", () => {
     render(
       <SummaryHero
         totals={{
@@ -58,7 +65,8 @@ describe("SummaryHero", () => {
       />,
     );
 
-    expect(screen.getByText("0%")).toBeDefined();
+    expect(screen.getByText("still to come")).toBeDefined();
+    expect(screen.getByText("0m to go")).toBeDefined();
   });
 
   describe("with paid leave", () => {
@@ -74,7 +82,9 @@ describe("SummaryHero", () => {
       render(<SummaryHero totals={withLeave} />);
 
       const totals = screen.getByRole("region", { name: "Totals" });
-      expect(within(totals).getByText("€1,064.00")).toBeDefined();
+      expect(within(totals).getAllByText("€1,064.00").length).toBeGreaterThan(
+        0,
+      );
       expect(
         within(totals).getByText("worked €504.00 + paid leave €560.00"),
       ).toBeDefined();
@@ -85,8 +95,13 @@ describe("SummaryHero", () => {
       render(<SummaryHero totals={withLeave} />);
 
       const totals = screen.getByRole("region", { name: "Totals" });
-      expect(within(totals).getByText("€1,568.00")).toBeDefined();
+      expect(within(totals).getAllByText("€1,568.00").length).toBeGreaterThan(
+        0,
+      );
       expect(within(totals).getByText("112h scheduled")).toBeDefined();
+      // Still to come: 1,568.00 - 1,064.00, and 112h - 76h.
+      expect(within(totals).getByText("€504.00")).toBeDefined();
+      expect(within(totals).getByText("36h to go")).toBeDefined();
     });
 
     it("adds a Paid leave stat with the hours taken", () => {
@@ -109,17 +124,6 @@ describe("SummaryHero", () => {
     it("writes every class string out in full", () => {
       expect(source).not.toMatch(/\.replace\(/);
       expect(source).not.toMatch(/["`\s]![a-z]/);
-    });
-
-    it("keeps progress on worked hours against planned worked hours", () => {
-      render(<SummaryHero totals={withLeave} />);
-
-      expect(screen.getByText("50%")).toBeDefined();
-      expect(
-        screen
-          .getByRole("progressbar", { name: "Planned hours finished" })
-          .getAttribute("aria-valuetext"),
-      ).toBe("36h of 72h");
     });
 
     it("shows no Paid leave stat when none is planned", () => {

@@ -49,31 +49,28 @@ function Rows({ shifts, today }: { shifts: Shift[]; today: string }) {
   );
 }
 
+// Today's shifts and then the next few, so the card says more than the day.
+const SHIFTS_AFTER_TODAY = 2;
+
 function NextUpContent({ shifts, today }: { shifts: Shift[]; today: string }) {
   const todays = shifts.filter((shift) => shift.date === today);
+  const later = shifts
+    .filter((shift) => shift.date !== today)
+    .slice(0, SHIFTS_AFTER_TODAY);
   const next = shifts[0];
-
-  if (todays.length > 0) {
-    return (
-      <>
-        <p className="text-sm text-ink-muted">
-          {pluralize(todays.length, "shift")}
-        </p>
-        <Rows shifts={todays} today={today} />
-      </>
-    );
-  }
 
   if (next) {
     const when = relativeDayLabel(next.date, today);
     return (
       <>
         <p className="text-sm text-ink-muted">
-          {when
-            ? `Nothing today. Your next shift is ${when.toLowerCase()}.`
-            : "Nothing today."}
+          {todays.length > 0
+            ? `${pluralize(todays.length, "shift")} today`
+            : when
+              ? `Nothing today. Your next shift is ${when.toLowerCase()}.`
+              : "Nothing today."}
         </p>
-        <Rows shifts={[next]} today={today} />
+        <Rows shifts={[...todays, ...later]} today={today} />
       </>
     );
   }
@@ -88,17 +85,13 @@ function NextUpContent({ shifts, today }: { shifts: Shift[]; today: string }) {
   );
 }
 
-// What is on today, or else the next shift: the first thing to know when you
-// open the app.
+// What is on today and the next shifts after it: the first thing to know when
+// you open the app.
 export function NextUpCard({ state, today }: NextUpCardProps) {
-  const hasToday =
-    state.status === "ready" &&
-    state.data.some((shift) => shift.date === today);
-
   return (
     <Card padded className="overflow-hidden">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className={EYEBROW_CLASSES}>{hasToday ? "Today" : "Next up"}</h2>
+        <h2 className={EYEBROW_CLASSES}>Coming up</h2>
         <Link to={ROUTES.shifts} className={`${LINK_CLASSES} text-sm`}>
           All shifts
         </Link>

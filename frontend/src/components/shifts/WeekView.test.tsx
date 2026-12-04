@@ -46,7 +46,9 @@ describe("WeekView", () => {
     render(<WeekView version={0} onEdit={vi.fn()} />);
 
     const days = await screen.findAllByRole("heading", { level: 2 });
-    expect(days.map((day) => day.textContent)).toEqual([
+    expect(
+      days.map((day) => day.querySelector(".sr-only")?.textContent),
+    ).toEqual([
       "Mon 5 Oct",
       "Tue 6 Oct",
       "Wed 7 Oct",
@@ -86,12 +88,81 @@ describe("WeekView", () => {
     expect(within(friday).getByText("8h · €96.00")).toBeDefined();
   });
 
-  it("sums up the week", async () => {
-    mockShifts();
+  it("sums up the week in the Summary's words", async () => {
+    // Wed 7 Oct 12:00: the shift on Fri 9 is still to come.
+    mockShifts([
+      makeShift({ id: "done", date: "2026-10-05" }),
+      makeShift({ id: "later", date: "2026-10-09" }),
+    ]);
 
     render(<WeekView version={0} onEdit={vi.fn()} />);
 
-    expect(await screen.findByText("1 shift · 8h · €96.00")).toBeDefined();
+    const strip = within(
+      await screen.findByRole("region", { name: "Week summary" }),
+    );
+    expect(strip.getByText("2")).toBeDefined();
+    expect(strip.getByText("shifts")).toBeDefined();
+    expect(
+      strip.getByText("earned so far").nextElementSibling?.textContent,
+    ).toBe("€96.00");
+    expect(
+      strip.getByText("still to come").nextElementSibling?.textContent,
+    ).toBe("€96.00");
+    expect(
+      strip.getByText("total planned").nextElementSibling?.textContent,
+    ).toBe("€192.00");
+    expect(
+      strip
+        .getByRole("progressbar", { name: "Week hours finished" })
+        .getAttribute("aria-valuetext"),
+    ).toBe("8h of 16h");
+  });
+
+  it("shows no summary for a week with nothing in it", async () => {
+    mockShifts([]);
+
+    render(<WeekView version={0} onEdit={vi.fn()} />);
+    await screen.findByText("Mon 5 Oct");
+
+    expect(screen.queryByRole("region", { name: "Week summary" })).toBeNull();
+  });
+
+  it("offers Today only away from this week, and goes back to it", async () => {
+    mockShifts([]);
+    render(<WeekView version={0} onEdit={vi.fn()} />);
+    await screen.findByText("Mon 5 Oct");
+    expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(await screen.findByText("Mon 12 Oct")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+
+    expect(await screen.findByText("Mon 5 Oct")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
+  });
+
+  it("offers Add on an empty day, which adds a shift on that day", async () => {
+    mockShifts([makeShift({ date: "2026-10-09" })]);
+    const onAddShift = vi.fn();
+    render(<WeekView version={0} onEdit={vi.fn()} onAddShift={onAddShift} />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add shift on Thu 8 Oct" }),
+    );
+
+    expect(onAddShift).toHaveBeenCalledWith("2026-10-08");
+    expect(
+      screen.queryByRole("button", { name: "Add shift on Fri 9 Oct" }),
+    ).toBeNull();
+  });
+
+  it("tints a shift block in its job's colour", async () => {
+    mockShifts();
+    render(<WeekView version={0} onEdit={vi.fn()} />);
+
+    const chip = await screen.findByRole("button", { name: /^Edit Warehouse/ });
+    expect(chip.className).toMatch(/border-l-job-\d/);
+    expect(chip.className).toMatch(/bg-job-\d\/10/);
   });
 
   it("opens a shift for editing when its chip is pressed", async () => {
@@ -167,7 +238,7 @@ describe("WeekView", () => {
       <WeekView
         version={0}
         onEdit={vi.fn()}
-        toolbarEnd={<button type="button">Extra</button>}
+        switcher={<button type="button">Extra</button>}
       />,
     );
 
@@ -185,7 +256,7 @@ describe("WeekView", () => {
     expect(screen.queryByRole("button", { name: /^Actions for / })).toBeNull();
   });
 
-  it("shows a day-by-day agenda with menus on a phone", async () => {
+  it("shows a day-by-day agenda whose rows open a sheet on a phone", async () => {
     stubPhone();
     mockShifts();
     const onDelete = vi.fn();
@@ -195,11 +266,28 @@ describe("WeekView", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: /^Actions for Warehouse/ }),
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: "Delete shift…" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete shift…", hidden: true }),
+    );
 
     expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the day strip above the agenda on a phone, not on a screen", async () => {
+    stubPhone();
+    mockShifts();
+    const { unmount } = render(<WeekView version={0} onEdit={vi.fn()} />);
+
     expect(
-      screen.queryByRole("button", { name: /^Edit Warehouse/ }),
+      await screen.findByRole("button", { name: "Go to Fri 9 Oct" }),
+    ).toBeDefined();
+    unmount();
+    vi.unstubAllGlobals();
+
+    render(<WeekView version={0} onEdit={vi.fn()} />);
+    await screen.findByText("Mon 5 Oct");
+    expect(
+      screen.queryByRole("button", { name: "Go to Fri 9 Oct" }),
     ).toBeNull();
   });
 
@@ -210,7 +298,7 @@ describe("WeekView", () => {
     await screen.findByText("Mon 5 Oct");
 
     const toolbar = screen.getByRole("button", { name: "Previous week" })
-      .parentElement?.parentElement;
+      .parentElement?.parentElement?.parentElement;
     expect(toolbar?.className).toContain("max-sm:sticky");
   });
 
@@ -289,9 +377,7 @@ describe("WeekView", () => {
       expect(column("Wed 7 Oct").getByText("No shifts")).toBeDefined();
       expect(column("Wed 7 Oct").queryByText("Paid leave")).toBeNull();
       expect(screen.getAllByText("Paid leave")).toHaveLength(2);
-      expect(
-        screen.getByText("1 shift · 8h · €96.00 · 2 days paid leave"),
-      ).toBeDefined();
+      expect(screen.getByText("2 days paid leave this week")).toBeDefined();
     });
 
     it("draws a plain block, not a button, without an edit handler", async () => {
@@ -314,8 +400,10 @@ describe("WeekView", () => {
 
       render(<WeekView version={0} jobs={[tracked]} onEdit={vi.fn()} />);
 
-      expect(await screen.findByText("2 days paid leave")).toBeDefined();
-      expect(screen.queryByText(/0 shifts/)).toBeNull();
+      expect(
+        await screen.findByText("2 days paid leave this week"),
+      ).toBeDefined();
+      expect(screen.queryByText("earned so far")).not.toBeNull();
     });
 
     it("says planned leave in words", async () => {
@@ -380,7 +468,7 @@ describe("WeekView", () => {
       ).toBeDefined();
       await vi.waitFor(() => expect(listLeave).toHaveBeenCalled());
       expect(screen.queryByRole("alert")).toBeNull();
-      expect(screen.getByText("1 shift · 8h · €96.00")).toBeDefined();
+      expect(screen.getByText("total planned")).toBeDefined();
     });
 
     it("does not ask for the leave again when only the shifts version changes", async () => {
