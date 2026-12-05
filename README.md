@@ -1,6 +1,8 @@
 # Hour Wise
 
-Hour Wise (formerly Life Tracker) is an app for tracking your work, shifts and earnings. Version 1 covers user authentication and a dashboard. Version 1.1 adds work and shift scheduling with a weekly and monthly earnings summary. Version 1.2 adds password reset, paid vacation, and a no-signup demo. Later versions will add fitness tracking, nutrition tracking, and personal finance tracking.
+Hour Wise (formerly Life Tracker) is a free app for tracking your work: your part-time jobs and mini-jobs, every shift, what you have earned so far and what is still to come. It warns you before your planned mini-job earnings pass the monthly limit, keeps track of paid vacation, and works well on a phone.
+
+The project stays focused on work, shifts and earnings. Fitness, nutrition and personal finance tracking were planned in the early versions, but they are no longer part of this project.
 
 **Live demo:** [hour-wise.vercel.app](https://hour-wise.vercel.app). Use the **Try the demo** button to explore the app without creating an account.
 
@@ -8,16 +10,16 @@ Hour Wise (formerly Life Tracker) is an app for tracking your work, shifts and e
 
 I built this project for two reasons.
 
-First, I want to use it myself. I want one place to track my daily routine instead of using several different apps.
+First, I want to use it myself. I want one place for my jobs, my shifts and my pay instead of spreadsheets, notes and several different apps.
 
 Second, this project is part of my software engineering portfolio. My other public projects use older tools like plain HTML, CSS, and Bootstrap. They do not show my experience with React, Node.js, Docker, or CI/CD pipelines. This project is built with those tools from the start. It also follows real industry practices, like automated testing, pull request reviews, and accessibility standards.
 
 ## What is in version 1
 
-Version 1 only has two features, but they are built properly:
+Version 1 only had two features, but they were built properly:
 
 - User authentication, including signup, login, and secure sessions
-- A dashboard that shows the logged in user's profile and placeholder cards for features that are coming later
+- A dashboard that showed the logged in user's profile. Its placeholder cards for features that were planned for later (fitness, nutrition and finance) have since been removed, together with those plans
 
 ## Version 1.1: Work and schedule
 
@@ -28,9 +30,9 @@ Version 1.1 is the first real tracking module. It lets me track hours and earnin
 - A weekly and monthly summary that shows what I have earned so far next to what I have planned
 - A mini-job warning that shows when my planned mini-job earnings for a month go over 540 euros. It never blocks me from adding more shifts
 
-## Version 1.2: Paid vacation, password reset, and demo
+## Versions 1.2 to 1.5: Password reset, redesign, demo, and paid vacation
 
-Version 1.2 rounds out the work module and makes the app easier to try and to use:
+These versions round out the work module and make the app easier to try and to use. The release tags mark the steps: 1.3 is the full redesign with phone layouts and a bottom navigation, 1.4 is the landing page, the demo and the redesigned sign-in pages, and 1.5 is paid vacation.
 
 - **Paid vacation.** Each job can have a yearly vacation entitlement and carry-over hours from last year. I can add paid leave over a date range, counted only on the weekdays I choose and at a set number of minutes per day. A balance card and a year strip show how much vacation is left, and paid leave counts toward the weekly and monthly summary
 - **Password reset.** Forgot-password and reset-password pages send a single-use, expiring reset link by email (Brevo). Only a hash of the token is stored, and changing a password signs out older sessions
@@ -42,9 +44,31 @@ Version 1.2 rounds out the work module and makes the app easier to try and to us
 - **Job colours.** Each job gets its own colour and monogram, so it is easy to tell jobs apart in lists and in the earnings share bar
 - **Better loading states.** Skeleton loaders, toast messages, and a notice that explains the wait when the free-tier server is waking up
 
-## What comes next
+## Version 1.6: A friendlier interface
 
-After version 1.2, future versions will add:
+Version 1.6 is a pass over every page, so that a visitor never has to guess what a screen is for. It changes wording and layout, not the data or the API.
+
+- **One set of words.** Money is called "earned so far" (finished shifts), "still to come" (shifts that have not finished yet) and "total planned" (the two together) on every page. The three words live in one file, so renaming them is a one-line change. Earned so far plus still to come always equals total planned
+- **Dashboard.** A "This week" card with those three figures, a "Coming up" card with today's shifts and the next two, and a vacation card that says how much is taken and what is planned. The floating Add button is gone: Add shift and Add job stay in the page header, also on a phone
+- **Shifts.** One switch for Upcoming, History and Week. Rows open when pressed: Edit on a computer, and a bottom sheet with Edit, Delete and Cancel on a phone. Times read "18:00 to 00:00 (next day)", and job-type badges are gone from the rows
+- **Week view.** A summary strip, a Today button, a calendar board with a big date number per day and shift blocks tinted in the job colour, "+ Add" on an empty day that opens the form on that day, and on a phone a seven-day strip that jumps to a day
+- **Jobs.** A whole job card opens the job, with a "›" to show it. Edit and Delete are on the job's page. A mini-job shows "limit €540 a month"
+- **Summary.** It opens with one sentence ("You have earned €X of €Y planned") and a bar, then the three figures. The "where your earnings come from" bar only shows when two or more jobs have earned something, and the cards and table switch is a small "View as table" link
+- **Consistent money.** Totals are rounded once per job, the same way on Shifts, the Dashboard and the Summary, so they agree to the cent
+- **App footer.** Every signed-in page has a footer that stays at the bottom of the screen
+- **Polish.** A job's colour appears only on the left edge of a card, a 3px keyboard focus ring, a small press effect on buttons and cards, about 150 ms of motion that stops for visitors who ask for reduced motion, and automated contrast checks for the colours used in the week view
+
+## Hour Wise: new name, logo and address
+
+The app was called Life Tracker until version 1.6. It is now Hour Wise, because the app is about work, shifts and earnings and the old name no longer said that.
+
+- **Name.** Defined once in `frontend/src/lib/app-name.ts` (and `backend/src/lib/app-name.ts` for the emails). A test keeps the page title and the backend wording equal to it
+- **Logo.** A time ring that is part filled, around a euro sign: the hours worked and what they earn. The in-app mark, the favicon and the phone home-screen icon are drawn from the same shapes, and a test keeps them in step
+- **Address.** The live site is `hour-wise.vercel.app`. The old address, `lifetracker-md.vercel.app`, stays attached to the project and redirects to the new one, keeping the page and the query string (see `frontend/vercel.json`). Old links, bookmarks and password-reset emails still work. People signed in on the old address sign in once more on the new one, because the login cookie belongs to the address
+
+## Scope
+
+Hour Wise is a work and earnings app. These ideas were part of the early plan and are no longer part of the project:
 
 - Fitness and workout tracking
 - Nutrition and protein tracking
@@ -128,7 +152,7 @@ cd backend
 npm run test
 ```
 
-Frontend tests use Vitest and Testing Library, including automated accessibility checks (jest-axe) on the login, signup, and dashboard pages:
+Frontend tests use Vitest and Testing Library, including automated accessibility checks (jest-axe) on the pages and their dialogs, and contrast checks on the design colours:
 
 ```
 cd frontend
@@ -148,4 +172,4 @@ This project targets WCAG 2.1 AA. Concretely, that means:
 
 ## Development workflow
 
-Work happens on a `feature/*` branch, gets reviewed via a pull request into `staging`, and is periodically promoted to `main` the same way. GitHub Actions runs lint, typecheck, test, and build on every pull request, and branch protection on `main` requires all of them to pass before a merge is even possible. Both `main` and `staging` auto-deploy: `main` to the live production URLs above, `staging` to preview deployments for review before promotion.
+Work happens on a `feature/*` branch, gets reviewed via a pull request into `staging`, and is periodically promoted to `main` the same way. GitHub Actions runs lint, typecheck, test, and build on every pull request, and branch protection on `main` requires all of them to pass before a merge is even possible. Both `main` and `staging` auto-deploy: `main` to the live production URLs above, `staging` to preview deployments for review before promotion. Releases are tagged on `main` (for example `v1.6.0`).
