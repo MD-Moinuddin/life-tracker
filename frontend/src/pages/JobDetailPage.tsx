@@ -18,7 +18,7 @@ import type { LoadState } from "../hooks/useLoad";
 import { useShiftLists } from "../hooks/useShiftLists";
 import { useToast } from "../hooks/useToast";
 import { classNames } from "../lib/class-names";
-import { deleteJob, listJobs, updateJob } from "../lib/jobs-api";
+import { deleteJob, listJobs, updateJob, withoutRate } from "../lib/jobs-api";
 import type { JobInput, JobWithShiftCount } from "../lib/jobs-api";
 import { miniJobLimitLabel } from "../lib/mini-job";
 import { formatEuro } from "../lib/money";
@@ -78,7 +78,7 @@ function JobContent({ state, id, onChanged }: JobContentProps) {
         }
 
         async function handleUpdate(values: JobInput) {
-          await updateJob(id, values);
+          await updateJob(id, withoutRate(values));
           setIsEditing(false);
           onChanged();
           toast.show("Job updated");

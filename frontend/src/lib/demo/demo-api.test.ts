@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiError } from "../api-client";
+import type { JobRate } from "../job-rate";
 import type { JobWithShiftCount } from "../jobs-api";
 import type { Leave } from "../leave-api";
 import type { Shift, ShiftPage } from "../shifts-api";
@@ -27,6 +28,32 @@ async function status(promise: Promise<unknown>) {
 }
 
 describe("demo jobs", () => {
+  it("gives every job its rate history, starting at the beginning", async () => {
+    const jobs = await demoFetch<JobWithShiftCount[]>("/api/jobs");
+
+    for (const job of jobs) {
+      expect(job.rates).toEqual([
+        {
+          id: expect.any(String),
+          hourlyRate: job.hourlyRate,
+          validFrom: "2000-01-01",
+        },
+      ]);
+    }
+  });
+
+  it("gives a shift the rate of its job on its date", async () => {
+    const jobs = await demoFetch<JobWithShiftCount[]>("/api/jobs");
+    const { items } = await demoFetch<ShiftPage>("/api/shifts?limit=500");
+
+    expect(items.length).toBeGreaterThan(0);
+    for (const shift of items) {
+      expect(shift.hourlyRate).toBe(
+        jobs.find((job) => job.id === shift.jobId)?.hourlyRate,
+      );
+    }
+  });
+
   it("lists the jobs with how many shifts each has", async () => {
     const jobs = await demoFetch<JobWithShiftCount[]>("/api/jobs");
 
@@ -114,10 +141,24 @@ describe("demo jobs", () => {
   it("edits a job", async () => {
     const updated = await demoFetch<JobWithShiftCount>(
       "/api/jobs/demo-job-cafe",
-      { method: "PATCH", body: { hourlyRate: "16.00" } },
+      { method: "PATCH", body: { name: "Bistro" } },
     );
 
-    expect(updated).toMatchObject({ name: "Cafe", hourlyRate: "16.00" });
+    expect(updated.name).toBe("Bistro");
+  });
+
+  it("ignores an hourly rate when editing a job", async () => {
+    const before = demoDb.jobs.find((job) => job.id === "demo-job-cafe");
+    const rate = before?.hourlyRate;
+    const updated = await demoFetch<JobWithShiftCount>(
+      "/api/jobs/demo-job-cafe",
+      { method: "PATCH", body: { name: "Cafe", hourlyRate: "99.00" } },
+    );
+
+    expect(updated.hourlyRate).toBe(rate);
+    expect(updated.rates.map((entry) => entry.hourlyRate)).not.toContain(
+      "99.00",
+    );
   });
 
   it("deletes a job together with its shifts and its leave, like the database does", async () => {
@@ -156,6 +197,173 @@ describe("demo jobs", () => {
     (jobs[0] as JobWithShiftCount).name = "Changed";
 
     expect(demoDb.jobs[0]?.name).toBe("Cafe");
+  });
+});
+
+describe("demo rates", () => {
+  const RATE_URL = (jobId: string, rateId = "") =>
+    `/api/jobs/${jobId}/rates${rateId && `/${rateId}`}`;
+
+  async function firstJob() {
+    const [job] = await demoFetch<JobWithShiftCount[]>("/api/jobs");
+    return job as JobWithShiftCount;
+  }
+
+  it("adds a rate, which the jobs list then shows", async () => {
+    const job = await firstJob();
+
+    const added = await demoFetch<JobRate>(RATE_URL(job.id), {
+      method: "POST",
+      body: { hourlyRate: "20", validFrom: "2099-01-01" },
+    });
+    const jobs = await demoFetch<JobWithShiftCount[]>("/api/jobs");
+
+    expect(added).toEqual({
+      id: expect.any(String),
+      hourlyRate: "20.00",
+      validFrom: "2099-01-01",
+    });
+    expect(jobs.find((j) => j.id === job.id)?.rates).toHaveLength(2);
+  });
+
+  it("refuses a second rate from the same date", async () => {
+    const job = await firstJob();
+    const body = { hourlyRate: "20.00", validFrom: "2099-01-01" };
+    await demoFetch(RATE_URL(job.id), { method: "POST", body });
+
+    const error = await status(
+      demoFetch(RATE_URL(job.id), { method: "POST", body }),
+    );
+
+    expect(error?.status).toBe(400);
+    expect(error?.fields).toEqual({
+      validFrom: ["This job already has a rate from that date"],
+    });
+  });
+
+  it("refuses a rate that breaks the backend's rules", async () => {
+    const job = await firstJob();
+    const post = (body: unknown) =>
+      status(demoFetch(RATE_URL(job.id), { method: "POST", body }));
+
+    expect(
+      (await post({ hourlyRate: "0", validFrom: "2099-01-01" }))?.status,
+    ).toBe(400);
+    expect(
+      (await post({ hourlyRate: "1.234", validFrom: "2099-01-01" }))?.status,
+    ).toBe(400);
+    expect(
+      (await post({ hourlyRate: "10", validFrom: "2000-01-01" }))?.fields,
+    ).toEqual({
+      validFrom: ["The date must be after 1 January 2000"],
+    });
+    expect(
+      (await post({ hourlyRate: "10", validFrom: "2099-02-30" }))?.status,
+    ).toBe(400);
+    expect((await post({ hourlyRate: "10" }))?.status).toBe(400);
+  });
+
+  it("changes a raise but not the first rate's date", async () => {
+    const job = await firstJob();
+    const added = await demoFetch<JobRate>(RATE_URL(job.id), {
+      method: "POST",
+      body: { hourlyRate: "20", validFrom: "2099-01-01" },
+    });
+    const first = job.rates[0] as JobRate;
+
+    const changed = await demoFetch<JobRate>(RATE_URL(job.id, added.id), {
+      method: "PATCH",
+      body: { validFrom: "2098-01-01" },
+    });
+    const moveFirst = await status(
+      demoFetch(RATE_URL(job.id, first.id), {
+        method: "PATCH",
+        body: { validFrom: "2001-01-01" },
+      }),
+    );
+    const raiseFirst = await demoFetch<JobRate>(RATE_URL(job.id, first.id), {
+      method: "PATCH",
+      body: { hourlyRate: "12.50" },
+    });
+
+    expect(changed).toMatchObject({
+      hourlyRate: "20.00",
+      validFrom: "2098-01-01",
+    });
+    expect(moveFirst?.fields).toEqual({
+      validFrom: ["The first rate always starts from the beginning"],
+    });
+    expect(raiseFirst).toMatchObject({
+      hourlyRate: "12.50",
+      validFrom: "2000-01-01",
+    });
+  });
+
+  it("refuses an empty change and a date another rate has", async () => {
+    const job = await firstJob();
+    const added = await demoFetch<JobRate>(RATE_URL(job.id), {
+      method: "POST",
+      body: { hourlyRate: "20", validFrom: "2099-01-01" },
+    });
+    const patch = (body: unknown) =>
+      status(demoFetch(RATE_URL(job.id, added.id), { method: "PATCH", body }));
+
+    expect((await patch({}))?.fields).toEqual({
+      form: ["Provide at least one field to update"],
+    });
+    expect(await patch({ validFrom: "2099-01-01" })).toBeNull();
+    const other = await demoFetch<JobRate>(RATE_URL(job.id), {
+      method: "POST",
+      body: { hourlyRate: "21", validFrom: "2099-06-01" },
+    });
+    expect(
+      (
+        await status(
+          demoFetch(RATE_URL(job.id, other.id), {
+            method: "PATCH",
+            body: { validFrom: "2099-01-01" },
+          }),
+        )
+      )?.status,
+    ).toBe(400);
+  });
+
+  it("deletes a raise but never the first rate", async () => {
+    const job = await firstJob();
+    const added = await demoFetch<JobRate>(RATE_URL(job.id), {
+      method: "POST",
+      body: { hourlyRate: "20", validFrom: "2099-01-01" },
+    });
+    const first = job.rates[0] as JobRate;
+
+    const refused = await status(
+      demoFetch(RATE_URL(job.id, first.id), { method: "DELETE" }),
+    );
+    await demoFetch(RATE_URL(job.id, added.id), { method: "DELETE" });
+    const jobs = await demoFetch<JobWithShiftCount[]>("/api/jobs");
+
+    expect(refused?.status).toBe(400);
+    expect(refused?.fields).toEqual({
+      rate: ["The first rate cannot be deleted"],
+    });
+    expect(jobs.find((j) => j.id === job.id)?.rates).toEqual([first]);
+  });
+
+  it("answers 404 for an unknown job or rate", async () => {
+    const job = await firstJob();
+
+    const noJob = await status(
+      demoFetch(RATE_URL("nope"), {
+        method: "POST",
+        body: { hourlyRate: "20", validFrom: "2099-01-01" },
+      }),
+    );
+    const noRate = await status(
+      demoFetch(RATE_URL(job.id, "nope"), { method: "DELETE" }),
+    );
+
+    expect(noJob?.status).toBe(404);
+    expect(noRate?.status).toBe(404);
   });
 });
 

@@ -22,7 +22,13 @@ function week(
   return {
     id: `${jobId}-${start}`,
     jobId,
-    job: { id: jobId, name: "Cafe", hourlyRate: "14.00", type: "part_time" },
+    job: {
+      id: jobId,
+      name: "Cafe",
+      hourlyRate: "14.00",
+      type: "part_time",
+      rates: [{ id: "rate-1", hourlyRate: "14.00", validFrom: "2000-01-01" }],
+    },
     type: "paid_vacation",
     startDate: start,
     endDate: end,

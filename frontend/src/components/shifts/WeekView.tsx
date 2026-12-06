@@ -110,7 +110,7 @@ function LeaveBlock({
       </span>
       <span className="block text-xs">{leave.job.name}</span>
       <span className="block text-xs font-semibold">
-        {`${formatDuration(leave.minutesPerDay)} · ${formatCents(leaveDayCents(leave))}`}
+        {`${formatDuration(leave.minutesPerDay)} · ${formatCents(leaveDayCents(leave, day))}`}
       </span>
       <span className="block text-xs">
         {isLeaveDayTaken(day, today) ? "Taken" : "Planned"}

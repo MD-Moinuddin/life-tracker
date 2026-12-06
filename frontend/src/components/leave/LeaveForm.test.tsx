@@ -12,6 +12,7 @@ const cafe: JobWithShiftCount = {
   id: "job-1",
   name: "Cafe",
   hourlyRate: "14.00",
+  rates: [{ id: "rate-1", hourlyRate: "14.00", validFrom: "2000-01-01" }],
   type: "part_time",
   vacationHoursPerYear: "80.00",
   vacationCarryOverHours: "0.00",
@@ -32,7 +33,13 @@ function leave(overrides: Partial<Leave> = {}): Leave {
   return {
     id: "leave-1",
     jobId: "job-1",
-    job: { id: "job-1", name: "Cafe", hourlyRate: "14.00", type: "part_time" },
+    job: {
+      id: "job-1",
+      name: "Cafe",
+      hourlyRate: "14.00",
+      type: "part_time",
+      rates: [{ id: "rate-1", hourlyRate: "14.00", validFrom: "2000-01-01" }],
+    },
     type: "paid_vacation",
     startDate: "2026-08-03",
     endDate: "2026-08-07",
@@ -152,6 +159,29 @@ describe("LeaveForm", () => {
 
     expect(screen.getByText("3 days · 12h · leaves 68h of 80h")).toBeDefined();
     expect(screen.getByText("€168.00")).toBeDefined();
+  });
+
+  it("prices each day of the leave by the rate in force on it", () => {
+    const raised: JobWithShiftCount = {
+      ...cafe,
+      rates: [
+        { id: "rate-1", hourlyRate: "10.00", validFrom: "2000-01-01" },
+        { id: "rate-2", hourlyRate: "20.00", validFrom: "2026-12-30" },
+      ],
+    };
+    renderForm({
+      jobs: [raised],
+      initialValues: leave({
+        startDate: "2026-12-28",
+        endDate: "2026-12-31",
+        weekdays: [0, 1, 2, 3, 4, 5, 6],
+        minutesPerDay: 60,
+      }),
+    });
+
+    // A leave stays within one year, so the raise falls inside December: two
+    // days at 10.00 and two at 20.00, one hour each.
+    expect(screen.getByText("€60.00")).toBeDefined();
   });
 
   it("counts the job's other leave in that year, but not the entry being edited", () => {

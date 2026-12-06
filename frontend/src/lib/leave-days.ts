@@ -1,5 +1,7 @@
 import { addDays } from "./dates";
-import { shiftEarningsCents } from "./shift-earnings";
+import type { JobRate } from "./job-rate";
+import { rateOn } from "./job-rate";
+import { centsOf, priceOf } from "./shift-earnings";
 
 // Every date from `start` to `end` (inclusive) whose weekday is in `weekdays`.
 // Keep in step with the backend's lib/leave-days.ts.
@@ -71,31 +73,42 @@ export function leaveDaysInWeek(
   );
 }
 
+// The pay of counted leave days: each day at the rate of that day, added up
+// exactly and rounded once.
+export function leaveDaysCents(
+  rates: readonly JobRate[],
+  days: readonly string[],
+  minutesPerDay: number,
+): number {
+  return centsOf(
+    days.reduce(
+      (sum, day) => sum + priceOf(rateOn(rates, day), minutesPerDay),
+      0,
+    ),
+  );
+}
+
 // What a leave entry counts for: its days, the minutes they add up to and the
-// pay (the same half-up rule as a shift's earnings).
+// pay (the same rounding as a shift's earnings).
 export function leaveTotals(leave: {
   startDate: string;
   endDate: string;
   weekdays: readonly number[];
   minutesPerDay: number;
-  job: { hourlyRate: string };
+  job: { rates: readonly JobRate[] };
 }) {
   const days = countedDays(leave.startDate, leave.endDate, leave.weekdays);
-  const minutes = days.length * leave.minutesPerDay;
   return {
     days: days.length,
-    minutes,
-    cents: shiftEarningsCents({ job: leave.job, workedMinutes: minutes }),
+    minutes: days.length * leave.minutesPerDay,
+    cents: leaveDaysCents(leave.job.rates, days, leave.minutesPerDay),
   };
 }
 
 // The pay of one counted day of a leave entry.
-export function leaveDayCents(leave: {
-  minutesPerDay: number;
-  job: { hourlyRate: string };
-}): number {
-  return shiftEarningsCents({
-    job: leave.job,
-    workedMinutes: leave.minutesPerDay,
-  });
+export function leaveDayCents(
+  leave: { minutesPerDay: number; job: { rates: readonly JobRate[] } },
+  day: string,
+): number {
+  return leaveDaysCents(leave.job.rates, [day], leave.minutesPerDay);
 }

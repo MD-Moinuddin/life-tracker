@@ -4,6 +4,7 @@ import type { Job } from "./jobs-api";
 export interface Shift {
   id: string;
   jobId: string;
+  hourlyRate: string;
   job: Pick<Job, "id" | "name" | "hourlyRate" | "type">;
   date: string;
   startTime: string;

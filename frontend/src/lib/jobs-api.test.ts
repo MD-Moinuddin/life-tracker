@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { authedFetch } from "./authed-api";
-import { createJob, deleteJob, listJobs, updateJob } from "./jobs-api";
+import {
+  createJob,
+  deleteJob,
+  listJobs,
+  updateJob,
+  withoutRate,
+} from "./jobs-api";
 
 vi.mock("./authed-api", () => ({ authedFetch: vi.fn() }));
 
@@ -31,12 +37,18 @@ describe("jobs API client", () => {
   });
 
   it("updates a job with a PATCH body", async () => {
-    await updateJob("job-1", { hourlyRate: "12" });
+    await updateJob("job-1", { name: "Cafe" });
 
     expect(authedFetch).toHaveBeenCalledWith("/api/jobs/job-1", {
       method: "PATCH",
-      body: { hourlyRate: "12" },
+      body: { name: "Cafe" },
     });
+  });
+
+  it("drops the rate from a job's fields", () => {
+    expect(
+      withoutRate({ name: "Cafe", hourlyRate: "12", type: "mini_job" }),
+    ).not.toHaveProperty("hourlyRate");
   });
 
   it("deletes a job and encodes the id in the path", async () => {

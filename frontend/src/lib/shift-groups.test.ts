@@ -10,6 +10,35 @@ import {
 } from "./shift-groups";
 
 describe("totalsOf", () => {
+  it("adds up shifts at different rates and rounds once per job", () => {
+    const old = makeShift({ id: "a", hourlyRate: "13.50", workedMinutes: 1 });
+    const raised = makeShift({
+      id: "b",
+      hourlyRate: "13.70",
+      workedMinutes: 1,
+    });
+
+    expect(totalsOf([old, raised]).cents).toBe(45);
+  });
+
+  it("totals December at the old rate and January at the new one", () => {
+    const dec = makeShift({
+      id: "a",
+      date: "2026-12-31",
+      hourlyRate: "13.90",
+      workedMinutes: 480,
+    });
+    const jan = makeShift({
+      id: "b",
+      date: "2027-01-01",
+      hourlyRate: "14.60",
+      workedMinutes: 480,
+    });
+
+    expect(totalsOf([dec]).cents).toBe(11120);
+    expect(totalsOf([jan]).cents).toBe(11680);
+  });
+
   it("adds up the count, the worked minutes and the earnings", () => {
     const totals = totalsOf([
       makeShift({ workedMinutes: 480 }),
@@ -39,7 +68,12 @@ describe("totalsOf", () => {
     // but 1546 minutes x 13.90 / 60 = 358.1567, which is 358.16.
     const totals = totalsOf(
       [436, 375, 360, 375].map((workedMinutes) =>
-        makeShift({ job: dominos, jobId: dominos.id, workedMinutes }),
+        makeShift({
+          job: dominos,
+          jobId: dominos.id,
+          hourlyRate: "13.90",
+          workedMinutes,
+        }),
       ),
     );
 
@@ -48,9 +82,24 @@ describe("totalsOf", () => {
 
   it("adds up the rounded amounts of different jobs", () => {
     const totals = totalsOf([
-      makeShift({ job: dominos, jobId: dominos.id, workedMinutes: 436 }),
-      makeShift({ job: dominos, jobId: dominos.id, workedMinutes: 375 }),
-      makeShift({ job: brose, jobId: brose.id, workedMinutes: 360 }),
+      makeShift({
+        job: dominos,
+        jobId: dominos.id,
+        hourlyRate: "13.90",
+        workedMinutes: 436,
+      }),
+      makeShift({
+        job: dominos,
+        jobId: dominos.id,
+        hourlyRate: "13.90",
+        workedMinutes: 375,
+      }),
+      makeShift({
+        job: brose,
+        jobId: brose.id,
+        hourlyRate: "13.90",
+        workedMinutes: 360,
+      }),
     ]);
 
     // Domino's: 811 min = 187.8817 -> 187.88 (the shifts alone give 187.89),

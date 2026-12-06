@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { makeShift } from "../test/fixtures";
-import { formatCents, shiftEarningsCents } from "./shift-earnings";
+import {
+  centsOf,
+  formatCents,
+  priceOf,
+  shiftEarningsCents,
+} from "./shift-earnings";
 
 function earn(hourlyRate: string, workedMinutes: number) {
-  return shiftEarningsCents(
-    makeShift({
-      job: { id: "j", name: "J", hourlyRate, type: "part_time" },
-      workedMinutes,
-    }),
-  );
+  return shiftEarningsCents({ hourlyRate, workedMinutes });
 }
 
 describe("shiftEarningsCents", () => {
@@ -30,5 +29,22 @@ describe("shiftEarningsCents", () => {
 describe("formatCents", () => {
   it("formats whole cents as euros", () => {
     expect(formatCents(4688)).toBe("€46.88");
+  });
+});
+
+describe("rounding once", () => {
+  it("prices a shift with its own rate", () => {
+    expect(
+      shiftEarningsCents({ hourlyRate: "13.90", workedMinutes: 480 }),
+    ).toBe(11120);
+  });
+
+  it("rounds the sum, not each part (13.50 and 13.70 for one minute each)", () => {
+    const total = centsOf(priceOf("13.50", 1) + priceOf("13.70", 1));
+    expect(total).toBe(45);
+    expect(
+      shiftEarningsCents({ hourlyRate: "13.50", workedMinutes: 1 }) +
+        shiftEarningsCents({ hourlyRate: "13.70", workedMinutes: 1 }),
+    ).toBe(46);
   });
 });

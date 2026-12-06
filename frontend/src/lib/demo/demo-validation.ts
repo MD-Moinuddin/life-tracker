@@ -1,5 +1,6 @@
 import { ApiError } from "../api-client";
 import type { FieldErrors } from "../api-client";
+import { RATE_FROM_START } from "../job-rate";
 import type { JobType } from "../jobs-api";
 import {
   DATE_RANGE_MESSAGE,
@@ -194,6 +195,60 @@ export function parseJobBody(body: unknown, partial: boolean) {
   parseVacationFields(input, errors, result);
   if (partial && Object.keys(input).length === 0) {
     errors.name = [EMPTY_UPDATE_MESSAGE];
+  }
+
+  if (Object.keys(errors).length > 0) {
+    fail(errors);
+  }
+  return result;
+}
+
+// The backend's createRateSchema and updateRateSchema. A date after the
+// first rate's start (RATE_FROM_START) keeps the first rate unique.
+export interface RateFields {
+  hourlyRate: string;
+  validFrom: string;
+}
+
+export function parseRateBody(body: unknown, partial: false): RateFields;
+export function parseRateBody(
+  body: unknown,
+  partial: true,
+): Partial<RateFields>;
+export function parseRateBody(
+  body: unknown,
+  partial: boolean,
+): Partial<RateFields> {
+  const input = isRecord(body) ? body : {};
+  const errors: FieldErrors = {};
+  const result: Partial<RateFields> = {};
+
+  if (!partial || "hourlyRate" in input) {
+    const rate = input.hourlyRate;
+    if (typeof rate !== "string" || !RATE.test(rate)) {
+      errors.hourlyRate = [
+        "Hourly rate must be a number with at most 2 decimals",
+      ];
+    } else if (Number(rate) <= 0) {
+      errors.hourlyRate = ["Hourly rate must be greater than 0"];
+    } else {
+      result.hourlyRate = Number(rate).toFixed(2);
+    }
+  }
+  if (!partial || "validFrom" in input) {
+    const date = input.validFrom;
+    const problems = calendarDateErrors(date);
+    if (problems.length === 0 && (date as string) <= RATE_FROM_START) {
+      problems.push("The date must be after 1 January 2000");
+    }
+    if (problems.length > 0) {
+      errors.validFrom = problems;
+    } else {
+      result.validFrom = date as string;
+    }
+  }
+  if (partial && Object.keys(input).length === 0) {
+    errors.form = [EMPTY_UPDATE_MESSAGE];
   }
 
   if (Object.keys(errors).length > 0) {

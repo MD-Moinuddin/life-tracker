@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeLeave, makeShift, noLeave } from "../../test/fixtures";
+import { RATE_FROM_START } from "../job-rate";
 import type { Leave } from "../leave-api";
 import type { Shift } from "../shifts-api";
 import { buildDemoSummary } from "./demo-summary";
@@ -9,6 +10,7 @@ function shift(overrides: Partial<Shift> & { rate?: string }): Shift {
   const base = makeShift(rest);
   return {
     ...base,
+    hourlyRate: rate ?? overrides.job?.hourlyRate ?? base.hourlyRate,
     job: { ...base.job, hourlyRate: rate ?? base.job.hourlyRate },
   };
 }
@@ -235,7 +237,13 @@ describe("buildDemoSummary", () => {
 
 // A job as the Summary sees it, and a leave entry of it.
 function job(name: string, hourlyRate: string, type: Shift["job"]["type"]) {
-  return { id: `job-${name}`, name, hourlyRate, type };
+  return {
+    id: `job-${name}`,
+    name,
+    hourlyRate,
+    type,
+    rates: [{ id: `rate-${name}`, hourlyRate, validFrom: RATE_FROM_START }],
+  };
 }
 
 function leaveOf(
@@ -261,6 +269,7 @@ function shiftOf(
     id: `shift-${of.name}-${date}`,
     jobId: of.id,
     job: of,
+    hourlyRate: of.hourlyRate,
     date,
     startTime,
     endTime,
@@ -477,5 +486,33 @@ describe("buildDemoSummary, paid leave", () => {
 
     expect(summary.jobs[0]?.leave).toEqual(noLeave);
     expect(summary.totals.leave).toEqual(noLeave);
+  });
+
+  it("rounds once across shifts of different rates", () => {
+    const shifts = [
+      makeShift({
+        id: "a",
+        date: "2026-12-10",
+        endDate: "2026-12-10",
+        hourlyRate: "13.50",
+        workedMinutes: 1,
+      }),
+      makeShift({
+        id: "b",
+        date: "2026-12-11",
+        endDate: "2026-12-11",
+        hourlyRate: "13.70",
+        workedMinutes: 1,
+      }),
+    ];
+
+    const summary = buildDemoSummary({
+      shifts,
+      range: "month",
+      date: "2026-12-15",
+      now: "2027-02-01T00:00",
+    });
+
+    expect(summary.totals.plannedAmount).toBe("0.45");
   });
 });
