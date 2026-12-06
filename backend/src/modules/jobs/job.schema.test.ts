@@ -42,14 +42,21 @@ describe("createJobSchema", () => {
 });
 
 describe("updateJobSchema", () => {
+  it("ignores an hourly rate when updating a job", () => {
+    const parsed = updateJobSchema.parse({ name: "Cafe", hourlyRate: "99.00" });
+
+    expect("hourlyRate" in parsed).toBe(false);
+  });
+
   it("accepts a single field", () => {
-    expect(updateJobSchema.safeParse({ hourlyRate: "15.00" }).success).toBe(
-      true,
-    );
+    expect(updateJobSchema.safeParse({ name: "Cafe" }).success).toBe(true);
   });
 
   it("rejects an empty update", () => {
     expect(updateJobSchema.safeParse({}).success).toBe(false);
+    expect(updateJobSchema.safeParse({ hourlyRate: "15.00" }).success).toBe(
+      false,
+    );
   });
 });
 

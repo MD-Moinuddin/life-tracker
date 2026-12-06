@@ -1,5 +1,7 @@
 import type { Job } from "../../generated/prisma/client";
 import { NotFoundError } from "../../lib/errors";
+import { rateOn, toRateResponses, todayIso } from "../../lib/job-rate";
+import type { RateRow } from "../../lib/job-rate";
 import * as repository from "./job.repository";
 import type { CreateJobInput, UpdateJobInput } from "./job.schema";
 
@@ -9,11 +11,15 @@ export class JobNotFoundError extends NotFoundError {
   }
 }
 
-function toJobResponse(job: Job) {
+// `hourlyRate` is the rate in effect today, so cards keep showing the current
+// pay; `rates` is the whole history, oldest first.
+function toJobResponse(job: Job & { rates: RateRow[] }) {
+  const rates = toRateResponses(job.rates);
   return {
     id: job.id,
     name: job.name,
-    hourlyRate: job.hourlyRate.toFixed(2),
+    hourlyRate: rateOn(rates, todayIso()),
+    rates,
     type: job.type,
     vacationHoursPerYear: job.vacationHoursPerYear?.toFixed(2) ?? null,
     vacationCarryOverHours: job.vacationCarryOverHours.toFixed(2),

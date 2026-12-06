@@ -19,9 +19,19 @@ afterAll(async () => {
   await deleteTestUsers();
 });
 
+// Inserted directly, so it also needs the first rate that the API creates with
+// every job.
 function createJob(name: string, hourlyRate: string, type: JobType) {
   return prisma.job.create({
-    data: { userId: alice.id, name, hourlyRate, type },
+    data: {
+      userId: alice.id,
+      name,
+      hourlyRate,
+      type,
+      rates: {
+        create: { hourlyRate, validFrom: new Date("2000-01-01T00:00:00Z") },
+      },
+    },
   });
 }
 
