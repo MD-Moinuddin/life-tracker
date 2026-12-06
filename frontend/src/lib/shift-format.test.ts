@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatDateWithYear,
   formatDay,
   formatDayList,
   formatDuration,
@@ -127,5 +128,11 @@ describe("formatSignedDuration", () => {
     expect(formatSignedDuration(720)).toBe("12h");
     expect(formatSignedDuration(-480)).toBe("−8h");
     expect(formatSignedDuration(-450)).toBe("−7h 30m");
+  });
+});
+
+describe("formatDateWithYear", () => {
+  it("writes the day, month and year", () => {
+    expect(formatDateWithYear("2027-01-01")).toBe("1 January 2027");
   });
 });

@@ -77,6 +77,30 @@ describe("the demo, through the real pages", () => {
     expect(await within(list).findByText("Kiosk")).toBeDefined();
   });
 
+  it("adds a raise on a job's Pay rate section and lists it", async () => {
+    renderDemoAt("/jobs/demo-job-cafe");
+
+    const section = within(
+      await screen.findByRole("region", { name: "Pay rate" }),
+    );
+    fireEvent.click(
+      section.getByRole("button", { name: /raise from a date/i }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Raise from a date",
+    });
+    fireEvent.change(within(dialog).getByLabelText("Hourly rate"), {
+      target: { value: "15,25" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Valid from"), {
+      target: { value: "2027-03-01" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save rate" }));
+
+    expect(await section.findByText("€15.25")).toBeDefined();
+    expect(section.getByText("From 1 March 2027")).toBeDefined();
+  });
+
   it("lists the upcoming shifts in weekly groups", async () => {
     renderDemoAt("/shifts");
 

@@ -58,6 +58,14 @@ Version 1.6 is a pass over every page, so that a visitor never has to guess what
 - **App footer.** Every signed-in page has a footer that stays at the bottom of the screen
 - **Polish.** A job's colour appears only on the left edge of a card, a 3px keyboard focus ring, a small press effect on buttons and cards, about 150 ms of motion that stops for visitors who ask for reduced motion, and automated contrast checks for the colours used in the week view
 
+## Version 1.7: pay rate history
+
+A job keeps a history of hourly rates, each valid from a date, so a raise only changes the days from its start date on.
+
+- **Pay rate section.** On a job's page, "Raise from a date" adds a rate (for example 13.90 until the end of 2026, 14.60 from 1 January 2027). A rate can be edited or deleted; the first rate always applies from the start and cannot be moved or deleted. A start date in the past shows a warning, because days that already passed are re-priced
+- **Priced by date.** A shift uses the rate on its start date and each day of paid leave uses the rate on that day. Totals add up exact amounts per job and round once, so Shifts, the Dashboard and the Summary still agree to the cent
+- **Edit job.** The edit form no longer changes the rate; use the Pay rate section
+
 ## Hour Wise: new name, logo and address
 
 The app was called Life Tracker until version 1.6. It is now Hour Wise, because the app is about work, shifts and earnings and the old name no longer said that.

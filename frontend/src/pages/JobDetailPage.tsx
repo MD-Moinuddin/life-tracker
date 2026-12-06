@@ -4,6 +4,7 @@ import { CONFIRM_DESCRIPTION_ID } from "../components/ConfirmDelete";
 import { DeleteJobConfirmation } from "../components/jobs/DeleteJobConfirmation";
 import { JobForm } from "../components/jobs/JobForm";
 import { JobTypeBadge } from "../components/jobs/JobTypeBadge";
+import { PayRateSection } from "../components/jobs/PayRateSection";
 import { AppShell } from "../components/layout/AppShell";
 import { LoadBoundary } from "../components/LoadBoundary";
 import { Modal } from "../components/Modal";
@@ -26,14 +27,16 @@ import { pluralize } from "../lib/plural";
 import { ROUTES } from "../lib/routes";
 import { tracksVacation } from "../lib/vacation";
 
-// The job's vacation (when it tracks it) and its shift lists, which also show
+// The job's pay rates, its vacation (when it tracks it) and its shift lists, which also show
 // this job's paid leave and reload after the leave changes.
 function JobBody({
   job,
   jobs,
+  onJobChanged,
 }: {
   job: JobWithShiftCount;
   jobs: JobWithShiftCount[];
+  onJobChanged: () => void;
 }) {
   const lists = useShiftLists(job.id, jobs);
   // Booking leave can remove shifts, so a leave change reloads both.
@@ -43,6 +46,7 @@ function JobBody({
   };
   return (
     <>
+      <PayRateSection job={job} onChanged={onJobChanged} />
       {tracksVacation(job) && (
         <VacationSection
           job={job}
@@ -127,7 +131,7 @@ function JobContent({ state, id, onChanged }: JobContentProps) {
                 </div>
               }
             />
-            <JobBody job={job} jobs={jobs} />
+            <JobBody job={job} jobs={jobs} onJobChanged={onChanged} />
 
             <Modal
               open={isEditing}
