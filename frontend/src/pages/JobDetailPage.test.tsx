@@ -116,6 +116,17 @@ describe("JobDetailPage", () => {
     ).toBe("/jobs");
   });
 
+  it("shows the Pay rate section with the job's rates", async () => {
+    renderPage();
+
+    const section = await screen.findByRole("region", { name: "Pay rate" });
+    expect(within(section).getByText(/From the start/)).toBeDefined();
+    expect(within(section).getByText("€12.00")).toBeDefined();
+    expect(
+      within(section).getByRole("button", { name: /raise from a date/i }),
+    ).toBeDefined();
+  });
+
   it("shows the type as a coloured badge and keeps the heading to the name only", async () => {
     renderPage();
 
