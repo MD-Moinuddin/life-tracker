@@ -176,8 +176,8 @@ function withJob(leave: DemoLeave[], jobs: DemoJob[]) {
     if (!job) {
       throw new Error(`No job ${entry.jobId}`);
     }
-    const { id, name, hourlyRate, type } = job;
-    return { ...entry, job: { id, name, hourlyRate, type } };
+    const { id, name, hourlyRate, type, rates } = job;
+    return { ...entry, job: { id, name, hourlyRate, type, rates } };
   });
 }
 

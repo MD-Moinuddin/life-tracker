@@ -58,6 +58,7 @@ const warehouse: JobWithShiftCount = {
   id: "job-1",
   name: "Warehouse",
   hourlyRate: "12.00",
+  rates: [{ id: "rate-1", hourlyRate: "12.00", validFrom: "2000-01-01" }],
   type: "part_time",
   createdAt: "2026-10-01T09:00:00.000Z",
   updatedAt: "2026-10-01T09:00:00.000Z",
@@ -69,6 +70,7 @@ const cafe: JobWithShiftCount = {
   id: "job-2",
   name: "Café",
   hourlyRate: "13.00",
+  rates: [{ id: "rate-1", hourlyRate: "13.00", validFrom: "2000-01-01" }],
   type: "mini_job",
   shiftCount: 1,
 };
@@ -359,6 +361,9 @@ describe("accessibility", () => {
           id: "job-1",
           name: "Warehouse",
           hourlyRate: "12.00",
+          rates: [
+            { id: "rate-1", hourlyRate: "12.00", validFrom: "2000-01-01" },
+          ],
           type: "part_time",
         },
         type: "paid_vacation",
@@ -377,6 +382,9 @@ describe("accessibility", () => {
           id: "job-1",
           name: "Warehouse",
           hourlyRate: "12.00",
+          rates: [
+            { id: "rate-1", hourlyRate: "12.00", validFrom: "2000-01-01" },
+          ],
           type: "part_time",
         },
         type: "paid_vacation",
@@ -468,7 +476,13 @@ describe("accessibility", () => {
     const leave = makeLeave({
       id: "autumn",
       jobId: "job-2",
-      job: { id: "job-2", name: "Café", hourlyRate: "13.00", type: "mini_job" },
+      job: {
+        id: "job-2",
+        name: "Café",
+        hourlyRate: "13.00",
+        type: "mini_job",
+        rates: [{ id: "rate-1", hourlyRate: "13.00", validFrom: "2000-01-01" }],
+      },
       startDate: "2026-10-08",
       endDate: "2026-10-12",
     });

@@ -1,7 +1,8 @@
 import { weekBounds } from "../dates";
 import type { Leave } from "../leave-api";
+import { rateOn } from "../job-rate";
 import { isLeaveDayTaken, leaveDaysIn } from "../leave-days";
-import { shiftEarningsCents } from "../shift-earnings";
+import { centsOf, priceOf } from "../shift-earnings";
 import type { Shift } from "../shifts-api";
 import type { Summary } from "../summary-api";
 import type { SummaryRange } from "../summary-period";
@@ -27,10 +28,23 @@ interface JobRow {
   name: string;
   type: Shift["job"]["type"];
   hourlyRate: string;
+  rateDay: string;
   earnedMinutes: number;
   plannedMinutes: number;
   leaveEarnedMinutes: number;
   leavePlannedMinutes: number;
+  earnedPrice: number;
+  plannedPrice: number;
+  leaveEarnedPrice: number;
+  leavePlannedPrice: number;
+}
+
+// The row shows the rate of the last priced day.
+function noteRate(row: JobRow, day: string, hourlyRate: string) {
+  if (day >= row.rateDay) {
+    row.rateDay = day;
+    row.hourlyRate = hourlyRate;
+  }
 }
 
 // Hours and earnings per job for a week or a month, from the shifts that start
@@ -60,10 +74,15 @@ export function buildDemoSummary(params: {
         name: job.name,
         type: job.type,
         hourlyRate: job.hourlyRate,
+        rateDay: "",
         earnedMinutes: 0,
         plannedMinutes: 0,
         leaveEarnedMinutes: 0,
         leavePlannedMinutes: 0,
+        earnedPrice: 0,
+        plannedPrice: 0,
+        leaveEarnedPrice: 0,
+        leavePlannedPrice: 0,
       };
       byJob.set(job.id, row);
     }
@@ -72,9 +91,13 @@ export function buildDemoSummary(params: {
 
   for (const shift of inPeriod) {
     const row = rowFor(shift.job);
+    const price = priceOf(shift.hourlyRate, shift.workedMinutes);
+    noteRate(row, shift.date, shift.hourlyRate);
     row.plannedMinutes += shift.workedMinutes;
+    row.plannedPrice += price;
     if (`${shift.endDate}T${shift.endTime}` <= now) {
       row.earnedMinutes += shift.workedMinutes;
+      row.earnedPrice += price;
     }
   }
 
@@ -85,26 +108,28 @@ export function buildDemoSummary(params: {
       continue;
     }
     const row = rowFor(entry.job);
-    row.leavePlannedMinutes += days.length * entry.minutesPerDay;
-    row.leaveEarnedMinutes +=
-      days.filter((day) => isLeaveDayTaken(day, today)).length *
-      entry.minutesPerDay;
+    for (const day of days) {
+      const rate = rateOn(entry.job.rates, day);
+      const price = priceOf(rate, entry.minutesPerDay);
+      noteRate(row, day, rate);
+      row.leavePlannedMinutes += entry.minutesPerDay;
+      row.leavePlannedPrice += price;
+      if (isLeaveDayTaken(day, today)) {
+        row.leaveEarnedMinutes += entry.minutesPerDay;
+        row.leaveEarnedPrice += price;
+      }
+    }
   }
 
   const rows = [...byJob.values()]
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map((row) => {
-      // The app's one money rule: rate x minutes / 60, half up to the cent.
-      const cents = (workedMinutes: number) =>
-        shiftEarningsCents({ job: row, workedMinutes });
-      return {
-        ...row,
-        earnedCents: cents(row.earnedMinutes),
-        plannedCents: cents(row.plannedMinutes),
-        leaveEarnedCents: cents(row.leaveEarnedMinutes),
-        leavePlannedCents: cents(row.leavePlannedMinutes),
-      };
-    });
+    .map((row) => ({
+      ...row,
+      earnedCents: centsOf(row.earnedPrice),
+      plannedCents: centsOf(row.plannedPrice),
+      leaveEarnedCents: centsOf(row.leaveEarnedPrice),
+      leavePlannedCents: centsOf(row.leavePlannedPrice),
+    }));
   type Row = (typeof rows)[number];
   const sum = (pick: (row: Row) => number) =>
     rows.reduce((total, row) => total + pick(row), 0);

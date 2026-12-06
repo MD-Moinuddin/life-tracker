@@ -5,11 +5,11 @@ import { classNames } from "../../lib/class-names";
 import { toFormErrors } from "../../lib/form-errors";
 import type { Job } from "../../lib/jobs-api";
 import type { Leave, LeaveInput } from "../../lib/leave-api";
-import { countedDays } from "../../lib/leave-days";
+import { countedDays, leaveDaysCents } from "../../lib/leave-days";
 import { isBookableRange, leaveDraftErrors } from "../../lib/leave-validation";
 import type { LeaveDraftField } from "../../lib/leave-validation";
 import { pluralize } from "../../lib/plural";
-import { formatCents, shiftEarningsCents } from "../../lib/shift-earnings";
+import { formatCents } from "../../lib/shift-earnings";
 import {
   formatDayList,
   formatDuration,
@@ -32,6 +32,7 @@ export type LeaveFormJob = Pick<
   | "id"
   | "name"
   | "hourlyRate"
+  | "rates"
   | "vacationHoursPerYear"
   | "vacationCarryOverHours"
   | "vacationCarryOverYear"
@@ -423,7 +424,7 @@ export function LeaveForm({
                 {job && (
                   <strong className="text-lg tabular-nums">
                     {formatCents(
-                      shiftEarningsCents({ job, workedMinutes: draftMinutes }),
+                      leaveDaysCents(job.rates, days, values.minutesPerDay),
                     )}
                   </strong>
                 )}

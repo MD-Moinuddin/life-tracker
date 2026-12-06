@@ -54,10 +54,16 @@ function initialVacation(initialValues?: JobInput): VacationValue {
   };
 }
 
-function validate(name: string, hourlyRate: string, vacation: VacationValue) {
+function validate(
+  name: string,
+  hourlyRate: string,
+  vacation: VacationValue,
+  isEditing: boolean,
+) {
   return {
     name: name.trim().length === 0 ? ["Name is required"] : [],
-    hourlyRate: parseEuroInput(hourlyRate) === null ? [RATE_MESSAGE] : [],
+    hourlyRate:
+      !isEditing && parseEuroInput(hourlyRate) === null ? [RATE_MESSAGE] : [],
     vacationHoursPerYear:
       vacation.enabled && parseHoursInput(vacation.hoursPerYear) === null
         ? [HOURS_MESSAGE]
@@ -111,6 +117,7 @@ export function JobForm({
   onSubmit,
   onCancel,
 }: JobFormProps) {
+  const isEditing = initialValues !== undefined;
   const [name, setName] = useState(initialValues?.name ?? "");
   const [hourlyRate, setHourlyRate] = useState(initialValues?.hourlyRate ?? "");
   const [type, setType] = useState<JobType>(initialValues?.type ?? "part_time");
@@ -120,7 +127,10 @@ export function JobForm({
   const [vacation, setVacation] = useState(() =>
     initialVacation(initialValues),
   );
-  const form = useFormErrors(validate(name, hourlyRate, vacation), FIELD_ORDER);
+  const form = useFormErrors(
+    validate(name, hourlyRate, vacation, isEditing),
+    FIELD_ORDER,
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -133,7 +143,9 @@ export function JobForm({
     try {
       await onSubmit({
         name: name.trim(),
-        hourlyRate: parseEuroInput(hourlyRate) ?? hourlyRate,
+        hourlyRate: isEditing
+          ? initialValues.hourlyRate
+          : (parseEuroInput(hourlyRate) ?? hourlyRate),
         type,
         ...vacationInput(vacation, initialValues),
       });
@@ -180,38 +192,46 @@ export function JobForm({
             )}
           </Field>
 
-          <Field
-            label="Hourly rate"
-            errors={[
-              ...form.errorsFor("hourlyRate"),
-              ...(serverErrors.hourlyRate ?? []),
-            ]}
-          >
-            {(control) => (
-              <div className="relative">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted"
-                >
-                  €
-                </span>
-                <Input
-                  {...control}
-                  name="hourlyRate"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="12.50"
-                  required
-                  className="pl-7"
-                  disabled={isSubmitting}
-                  value={hourlyRate}
-                  onChange={(event) => setHourlyRate(event.target.value)}
-                  onBlur={() => form.onBlur("hourlyRate", hourlyRate)}
-                />
-              </div>
-            )}
-          </Field>
+          {isEditing && (
+            <p className="text-sm text-ink-muted">
+              To change the hourly rate, use “Pay rate” on the job page.
+            </p>
+          )}
+
+          {!isEditing && (
+            <Field
+              label="Hourly rate"
+              errors={[
+                ...form.errorsFor("hourlyRate"),
+                ...(serverErrors.hourlyRate ?? []),
+              ]}
+            >
+              {(control) => (
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted"
+                  >
+                    €
+                  </span>
+                  <Input
+                    {...control}
+                    name="hourlyRate"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="12.50"
+                    required
+                    className="pl-7"
+                    disabled={isSubmitting}
+                    value={hourlyRate}
+                    onChange={(event) => setHourlyRate(event.target.value)}
+                    onBlur={() => form.onBlur("hourlyRate", hourlyRate)}
+                  />
+                </div>
+              )}
+            </Field>
+          )}
 
           <fieldset disabled={isSubmitting} className="min-w-0">
             <legend className="mb-1 text-sm font-medium text-ink">Type</legend>

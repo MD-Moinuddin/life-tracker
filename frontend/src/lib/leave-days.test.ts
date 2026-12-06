@@ -89,7 +89,9 @@ describe("leaveTotals", () => {
         endDate: "2026-03-13",
         weekdays: [1, 2, 3, 4, 5],
         minutesPerDay: 240,
-        job: { hourlyRate: "14.00" },
+        job: {
+          rates: [{ id: "1", hourlyRate: "14.00", validFrom: "2000-01-01" }],
+        },
       }),
     ).toEqual({ days: 5, minutes: 1200, cents: 28000 });
   });
@@ -98,7 +100,28 @@ describe("leaveTotals", () => {
 describe("leaveDayCents", () => {
   it("is the pay of one counted day", () => {
     // 4h at 14.00.
-    expect(leaveDayCents(makeLeave())).toBe(5600);
+    expect(leaveDayCents(makeLeave(), "2026-03-09")).toBe(5600);
+  });
+});
+
+describe("leave across a raise", () => {
+  const rates = [
+    { id: "1", hourlyRate: "10.00", validFrom: "2000-01-01" },
+    { id: "2", hourlyRate: "20.00", validFrom: "2027-01-01" },
+  ];
+
+  it("prices each leave day with the rate of that day", () => {
+    const leave = {
+      startDate: "2026-12-30",
+      endDate: "2027-01-02",
+      weekdays: [0, 1, 2, 3, 4, 5, 6],
+      minutesPerDay: 60,
+      job: { rates },
+    };
+
+    expect(leaveTotals(leave)).toEqual({ days: 4, minutes: 240, cents: 6000 });
+    expect(leaveDayCents(leave, "2026-12-31")).toBe(1000);
+    expect(leaveDayCents(leave, "2027-01-01")).toBe(2000);
   });
 });
 

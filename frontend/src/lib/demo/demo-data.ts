@@ -1,4 +1,5 @@
 import { addDays, weekBounds } from "../dates";
+import { RATE_FROM_START } from "../job-rate";
 import { NO_VACATION } from "./demo-db";
 import type { DemoJob, DemoLeave, DemoShift } from "./demo-db";
 
@@ -142,6 +143,13 @@ export function buildDemoData(today: string): {
   const jobs = JOBS.map(({ key, ...job }) => ({
     id: JOB_IDS[key],
     ...job,
+    rates: [
+      {
+        id: `demo-rate-${key}`,
+        hourlyRate: job.hourlyRate,
+        validFrom: RATE_FROM_START,
+      },
+    ],
     createdAt: stamp,
     updatedAt: stamp,
   }));

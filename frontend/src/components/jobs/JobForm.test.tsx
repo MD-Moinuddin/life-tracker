@@ -29,6 +29,34 @@ function fillValid() {
 }
 
 describe("JobForm", () => {
+  it("has no rate field when editing a job", () => {
+    renderForm({
+      initialValues: { name: "Cafe", hourlyRate: "13.90", type: "part_time" },
+      submitLabel: "Save changes",
+    });
+
+    expect(screen.queryByLabelText(/hourly rate/i)).toBeNull();
+    expect(screen.getByText(/use “Pay rate” on the job page/)).toBeDefined();
+  });
+
+  it("still asks for the rate when creating a job", () => {
+    renderForm();
+
+    expect(screen.getByLabelText(/hourly rate/i)).toBeDefined();
+  });
+
+  it("passes the rate it was given through when editing", async () => {
+    const { onSubmit } = renderForm({
+      initialValues: { name: "Cafe", hourlyRate: "13.90", type: "part_time" },
+      submitLabel: "Save changes",
+    });
+
+    submit("Save changes");
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ hourlyRate: "13.90" });
+  });
+
   it("starts with the given values when editing", () => {
     renderForm({
       initialValues: {
@@ -42,9 +70,6 @@ describe("JobForm", () => {
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
       "Warehouse",
     );
-    expect(
-      (screen.getByLabelText("Hourly rate") as HTMLInputElement).value,
-    ).toBe("12.00");
     expect(
       (screen.getByRole("radio", { name: /Mini-job/ }) as HTMLInputElement)
         .checked,

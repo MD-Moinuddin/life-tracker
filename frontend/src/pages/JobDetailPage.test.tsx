@@ -17,7 +17,9 @@ import { ToastProvider } from "../components/ui/ToastProvider";
 import { makeLeave, makeShift, noVacation } from "../test/fixtures";
 import { JobDetailPage } from "./JobDetailPage";
 
-vi.mock("../lib/jobs-api", () => ({
+vi.mock("../lib/jobs-api", async (importOriginal) => ({
+  withoutRate: (await importOriginal<typeof import("../lib/jobs-api")>())
+    .withoutRate,
   listJobs: vi.fn(),
   updateJob: vi.fn(),
   deleteJob: vi.fn(),
@@ -38,6 +40,7 @@ const warehouse: JobWithShiftCount = {
   id: "job-1",
   name: "Warehouse",
   hourlyRate: "12.00",
+  rates: [{ id: "rate-1", hourlyRate: "12.00", validFrom: "2000-01-01" }],
   type: "part_time",
   createdAt: "2026-10-01T09:00:00.000Z",
   updatedAt: "2026-10-01T09:00:00.000Z",
@@ -376,6 +379,9 @@ describe("JobDetailPage paid vacation", () => {
           id: "job-2",
           name: "Bar",
           hourlyRate: "14.00",
+          rates: [
+            { id: "rate-1", hourlyRate: "14.00", validFrom: "2000-01-01" },
+          ],
           type: "part_time",
         },
         startDate: "2026-11-02",
@@ -589,11 +595,8 @@ describe("JobDetailPage paid vacation", () => {
       expect(screen.queryByText(/limit/)).toBeNull();
     });
 
-    it("edits the job in a dialog and shows the new rate", async () => {
-      vi.mocked(updateJob).mockResolvedValue({
-        ...warehouse,
-        hourlyRate: "13.50",
-      });
+    it("edits the job in a dialog without sending the rate", async () => {
+      vi.mocked(updateJob).mockResolvedValue({ ...warehouse, name: "Depot" });
       renderPage();
       fireEvent.click(await screen.findByRole("button", { name: "Edit job" }));
 
@@ -601,23 +604,23 @@ describe("JobDetailPage paid vacation", () => {
       expect(
         (within(dialog).getByLabelText("Name") as HTMLInputElement).value,
       ).toBe("Warehouse");
-      vi.mocked(listJobs).mockResolvedValue([
-        { ...warehouse, hourlyRate: "13.50" },
-      ]);
-      fireEvent.change(within(dialog).getByLabelText("Hourly rate"), {
-        target: { value: "13,5" },
+      expect(within(dialog).queryByLabelText("Hourly rate")).toBeNull();
+      vi.mocked(listJobs).mockResolvedValue([{ ...warehouse, name: "Depot" }]);
+      fireEvent.change(within(dialog).getByLabelText("Name"), {
+        target: { value: "Depot" },
       });
       fireEvent.click(
         within(dialog).getByRole("button", { name: "Save changes" }),
       );
 
-      await waitFor(() =>
-        expect(updateJob).toHaveBeenCalledWith(
-          "job-1",
-          expect.objectContaining({ hourlyRate: "13.5" }),
-        ),
-      );
-      expect(await screen.findByText("€13.50 / hour")).toBeDefined();
+      await waitFor(() => expect(updateJob).toHaveBeenCalled());
+      const body = vi.mocked(updateJob).mock.calls[0]?.[1];
+      expect(vi.mocked(updateJob).mock.calls[0]?.[0]).toBe("job-1");
+      expect(body).toMatchObject({ name: "Depot" });
+      expect(body).not.toHaveProperty("hourlyRate");
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Depot" }),
+      ).toBeDefined();
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
@@ -660,7 +663,7 @@ describe("JobDetailPage paid vacation", () => {
     it("keeps the edit dialog open with the server's error when saving fails", async () => {
       vi.mocked(updateJob).mockRejectedValue(
         new ApiError(400, "Validation failed", {
-          hourlyRate: ["Hourly rate must be greater than 0"],
+          name: ["Name is required"],
         }),
       );
       renderPage();
@@ -671,9 +674,7 @@ describe("JobDetailPage paid vacation", () => {
         within(dialog).getByRole("button", { name: "Save changes" }),
       );
 
-      expect(
-        await within(dialog).findByText("Hourly rate must be greater than 0"),
-      ).toBeDefined();
+      expect(await within(dialog).findByText("Name is required")).toBeDefined();
     });
 
     it("asks before deleting, naming the job and its shifts", async () => {

@@ -15,9 +15,13 @@ vi.mock("../../lib/dates", async (importOriginal) => ({
   localNow: () => "2026-10-07T12:00",
 }));
 
+function rate(hourlyRate: string) {
+  return { id: "rate", hourlyRate, validFrom: "2000-01-01" };
+}
+
 const jobs = [
-  { id: "job-1", name: "Warehouse", hourlyRate: "12.00" },
-  { id: "job-2", name: "Cafe", hourlyRate: "10.00" },
+  { id: "job-1", name: "Warehouse", rates: [rate("12.00")] },
+  { id: "job-2", name: "Cafe", rates: [rate("10.00")] },
 ];
 
 function renderForm(props: Partial<ComponentProps<typeof ShiftForm>> = {}) {
@@ -187,6 +191,29 @@ describe("ShiftForm", () => {
 
     expect(screen.getByText("7h 30m worked")).toBeDefined();
     expect(screen.getByText("€90.00")).toBeDefined();
+  });
+
+  it("prices the shift with the rate in force on its date", () => {
+    const raised = [
+      {
+        id: "job-1",
+        name: "Warehouse",
+        rates: [
+          { id: "rate-1", hourlyRate: "13.90", validFrom: "2000-01-01" },
+          { id: "rate-2", hourlyRate: "14.60", validFrom: "2027-01-01" },
+        ],
+      },
+    ];
+    renderForm({ jobs: raised });
+    fillIn("Job", "job-1");
+    fillIn("Start time", "09:00");
+    fillIn("End time", "17:00");
+
+    fillIn("Date", "2026-12-31");
+    expect(screen.getByText("€111.20")).toBeDefined();
+
+    fillIn("Date", "2027-01-01");
+    expect(screen.getByText("€116.80")).toBeDefined();
   });
 
   it("counts a shift that runs past midnight in the summary", () => {

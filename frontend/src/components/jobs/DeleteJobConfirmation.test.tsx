@@ -11,6 +11,7 @@ const warehouse: JobWithShiftCount = {
   id: "job-1",
   name: "Warehouse",
   hourlyRate: "12.00",
+  rates: [{ id: "rate-1", hourlyRate: "12.00", validFrom: "2000-01-01" }],
   type: "part_time",
   createdAt: "2026-10-01T09:00:00.000Z",
   updatedAt: "2026-10-01T09:00:00.000Z",
