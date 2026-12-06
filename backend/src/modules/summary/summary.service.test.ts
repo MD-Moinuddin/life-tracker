@@ -55,6 +55,7 @@ function shiftFor(
     id: "shift-1",
     jobId: job.id,
     job,
+    hourlyRate: job.hourlyRate,
     date: "2026-10-03",
     startTime: "09:00",
     endTime: "17:00",
@@ -79,7 +80,12 @@ function leaveFor(
   return {
     id: "leave-1",
     jobId: job.id,
-    job,
+    job: {
+      ...job,
+      rates: [
+        { id: "rate-1", hourlyRate: job.hourlyRate, validFrom: "2000-01-01" },
+      ],
+    },
     type: "paid_vacation",
     startDate: "2026-10-12",
     endDate: "2026-10-16",

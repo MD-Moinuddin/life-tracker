@@ -1,4 +1,5 @@
 import { NotFoundError, ValidationError } from "../../lib/errors";
+import { rateOn, toRateResponses, todayIso } from "../../lib/job-rate";
 import { shiftEndDate, workedMinutes } from "../../lib/shift-time";
 import { assertJobOwned } from "../jobs/job.service";
 import * as repository from "./shift.repository";
@@ -27,15 +28,18 @@ type ShiftRow = NonNullable<
 
 function toShiftResponse(shift: ShiftRow) {
   const date = shift.date.toISOString().slice(0, 10);
+  const rates = toRateResponses(shift.job.rates);
   return {
     id: shift.id,
     jobId: shift.jobId,
     job: {
       id: shift.job.id,
       name: shift.job.name,
-      hourlyRate: shift.job.hourlyRate.toFixed(2),
+      hourlyRate: rateOn(rates, todayIso()),
       type: shift.job.type,
     },
+    // The rate for the day the shift starts.
+    hourlyRate: rateOn(rates, date),
     date,
     startTime: shift.startTime,
     endTime: shift.endTime,

@@ -163,10 +163,10 @@ describe("update and delete", () => {
     const res = await request(app)
       .patch(`/api/jobs/${job.id}`)
       .set(bearer(alice.token))
-      .send({ hourlyRate: "15" });
+      .send({ name: "Renamed" });
 
     expect(res.status).toBe(200);
-    expect(res.body.hourlyRate).toBe("15.00");
+    expect(res.body.name).toBe("Renamed");
   });
 
   it("returns 404 and changes nothing when another user edits or deletes a job", async () => {

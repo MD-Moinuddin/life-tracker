@@ -1,4 +1,5 @@
 import { Prisma } from "../../generated/prisma/client";
+import { rateOn } from "../../lib/job-rate";
 import { countedDays, daysInRange } from "../../lib/leave-days";
 import { periodBounds } from "../../lib/period";
 import { listLeaveInRange } from "../leave/leave.service";
@@ -15,11 +16,18 @@ interface JobTotals {
   jobId: string;
   name: string;
   type: string;
-  hourlyRate: Prisma.Decimal;
+  // The rate on the latest day priced in the period, and that day.
+  hourlyRate: string;
+  rateDay: string;
   earnedMinutes: number;
   plannedMinutes: number;
   leaveEarnedMinutes: number;
   leavePlannedMinutes: number;
+  // The exact sum of rate x minutes (not yet divided by 60 or rounded).
+  earnedValue: Prisma.Decimal;
+  plannedValue: Prisma.Decimal;
+  leaveEarnedValue: Prisma.Decimal;
+  leavePlannedValue: Prisma.Decimal;
 }
 
 interface Period {
@@ -28,8 +36,22 @@ interface Period {
   now: string;
 }
 
+const ZERO = new Prisma.Decimal(0);
+
+function valueOf(hourlyRate: string, minutes: number) {
+  return new Prisma.Decimal(hourlyRate).mul(minutes);
+}
+
+function noteRate(totals: JobTotals, day: string, hourlyRate: string) {
+  if (day >= totals.rateDay) {
+    totals.rateDay = day;
+    totals.hourlyRate = hourlyRate;
+  }
+}
+
 // Worked minutes come from shifts and leave minutes from paid leave; the two
-// are kept apart so the existing fields keep meaning "worked".
+// are kept apart so the existing fields keep meaning "worked". Every day is
+// priced with the rate of its own date.
 function groupByJob(
   shifts: ShiftResponse[],
   leave: LeaveResponse[],
@@ -44,11 +66,16 @@ function groupByJob(
         jobId: job.id,
         name: job.name,
         type: job.type,
-        hourlyRate: new Prisma.Decimal(job.hourlyRate),
+        hourlyRate: job.hourlyRate,
+        rateDay: "",
         earnedMinutes: 0,
         plannedMinutes: 0,
         leaveEarnedMinutes: 0,
         leavePlannedMinutes: 0,
+        earnedValue: ZERO,
+        plannedValue: ZERO,
+        leaveEarnedValue: ZERO,
+        leavePlannedValue: ZERO,
       };
       byJob.set(job.id, totals);
     }
@@ -57,9 +84,13 @@ function groupByJob(
 
   for (const shift of shifts) {
     const totals = rowFor(shift.job);
+    const value = valueOf(shift.hourlyRate, shift.workedMinutes);
+    noteRate(totals, shift.date, shift.hourlyRate);
     totals.plannedMinutes += shift.workedMinutes;
+    totals.plannedValue = totals.plannedValue.plus(value);
     if (`${shift.endDate}T${shift.endTime}` <= now) {
       totals.earnedMinutes += shift.workedMinutes;
+      totals.earnedValue = totals.earnedValue.plus(value);
     }
   }
 
@@ -75,16 +106,26 @@ function groupByJob(
       continue;
     }
     const totals = rowFor(entry.job);
-    totals.leavePlannedMinutes += days.length * entry.minutesPerDay;
-    totals.leaveEarnedMinutes +=
-      days.filter((day) => day < today).length * entry.minutesPerDay;
+    for (const day of days) {
+      const rate = rateOn(entry.job.rates, day);
+      const value = valueOf(rate, entry.minutesPerDay);
+      noteRate(totals, day, rate);
+      totals.leavePlannedMinutes += entry.minutesPerDay;
+      totals.leavePlannedValue = totals.leavePlannedValue.plus(value);
+      if (day < today) {
+        totals.leaveEarnedMinutes += entry.minutesPerDay;
+        totals.leaveEarnedValue = totals.leaveEarnedValue.plus(value);
+      }
+    }
   }
 
   return [...byJob.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function toAmount(hourlyRate: Prisma.Decimal, minutes: number) {
-  return hourlyRate.mul(minutes).div(60).toDecimalPlaces(2);
+// The one rounding: the exact sum of rate x minutes, divided by 60, rounded
+// half up to the cent.
+function toAmount(value: Prisma.Decimal) {
+  return value.div(60).toDecimalPlaces(2);
 }
 
 function sum(amounts: Prisma.Decimal[]) {
@@ -110,10 +151,10 @@ export async function getSummary(
 
   const rows = groupByJob(shifts, leave, { from, to, now }).map((job) => ({
     ...job,
-    earnedAmount: toAmount(job.hourlyRate, job.earnedMinutes),
-    plannedAmount: toAmount(job.hourlyRate, job.plannedMinutes),
-    leaveEarnedAmount: toAmount(job.hourlyRate, job.leaveEarnedMinutes),
-    leavePlannedAmount: toAmount(job.hourlyRate, job.leavePlannedMinutes),
+    earnedAmount: toAmount(job.earnedValue),
+    plannedAmount: toAmount(job.plannedValue),
+    leaveEarnedAmount: toAmount(job.leaveEarnedValue),
+    leavePlannedAmount: toAmount(job.leavePlannedValue),
   }));
 
   // Planned paid leave of mini-jobs counts towards the monthly limit.
@@ -130,7 +171,7 @@ export async function getSummary(
       jobId: row.jobId,
       name: row.name,
       type: row.type,
-      hourlyRate: row.hourlyRate.toFixed(2),
+      hourlyRate: row.hourlyRate,
       earnedMinutes: row.earnedMinutes,
       plannedMinutes: row.plannedMinutes,
       earnedAmount: row.earnedAmount.toFixed(2),

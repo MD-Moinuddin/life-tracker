@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "../../generated/prisma/client";
 import type { Job } from "../../generated/prisma/client";
 import * as repository from "./job.repository";
@@ -17,7 +17,13 @@ vi.mock("./job.repository", () => ({
   deleteJobForUser: vi.fn(),
 }));
 
-const ownJob: Job = {
+interface RateRecord {
+  id: string;
+  hourlyRate: Prisma.Decimal;
+  validFrom: Date;
+}
+
+const ownJob: Job & { rates: RateRecord[]; _count: { shifts: number } } = {
   id: "job-1",
   userId: "user-1",
   name: "Warehouse",
@@ -28,6 +34,19 @@ const ownJob: Job = {
   vacationCarryOverYear: null,
   createdAt: new Date("2026-10-01T09:00:00Z"),
   updatedAt: new Date("2026-10-01T09:00:00Z"),
+  rates: [
+    {
+      id: "r1",
+      hourlyRate: new Prisma.Decimal("13.90"),
+      validFrom: new Date("2000-01-01T00:00:00Z"),
+    },
+    {
+      id: "r2",
+      hourlyRate: new Prisma.Decimal("14.60"),
+      validFrom: new Date("2027-01-01T00:00:00Z"),
+    },
+  ],
+  _count: { shifts: 0 },
 };
 
 beforeEach(() => {
@@ -52,10 +71,16 @@ describe("updateJob", () => {
   it("updates the caller's own job and returns the rate as a string", async () => {
     vi.mocked(repository.updateJobForUser).mockResolvedValue({
       ...ownJob,
-      hourlyRate: new Prisma.Decimal("15"),
+      rates: [
+        {
+          id: "r1",
+          hourlyRate: new Prisma.Decimal("15"),
+          validFrom: new Date("2000-01-01T00:00:00Z"),
+        },
+      ],
     });
 
-    const result = await updateJob("user-1", "job-1", { hourlyRate: "15" });
+    const result = await updateJob("user-1", "job-1", { name: "Cafe" });
 
     expect(result.hourlyRate).toBe("15.00");
     expect(result).not.toHaveProperty("userId");
@@ -95,7 +120,8 @@ describe("createJob", () => {
       hourlyRate: "13.5",
       type: "part_time",
     });
-    expect(result.hourlyRate).toBe("13.50");
+    // The response shows the rate in effect today, from the rate history.
+    expect(result.hourlyRate).toBe("13.90");
   });
 });
 
@@ -110,9 +136,39 @@ describe("listJobs", () => {
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
       id: "job-1",
-      hourlyRate: "13.50",
+      hourlyRate: "13.90",
       shiftCount: 3,
     });
     expect(result[0]).not.toHaveProperty("userId");
+  });
+});
+
+describe("job responses and the rate history", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows the rate in effect today and the whole history", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-31T12:00:00Z"));
+    vi.mocked(repository.listJobsByUser).mockResolvedValue([ownJob]);
+
+    const [job] = await listJobs("user-1");
+
+    expect(job?.hourlyRate).toBe("13.90");
+    expect(job?.rates).toEqual([
+      { id: "r1", hourlyRate: "13.90", validFrom: "2000-01-01" },
+      { id: "r2", hourlyRate: "14.60", validFrom: "2027-01-01" },
+    ]);
+  });
+
+  it("switches the shown rate on the day the raise starts", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-01T00:00:00Z"));
+    vi.mocked(repository.listJobsByUser).mockResolvedValue([ownJob]);
+
+    const [job] = await listJobs("user-1");
+
+    expect(job?.hourlyRate).toBe("14.60");
   });
 });
