@@ -37,17 +37,12 @@ export function findJobByIdForUser(id: string, userId: string) {
 }
 
 // The job's rate becomes its first rate, valid from the start.
-export function createJob(userId: string, data: JobData) {
+export function createJob(userId: string, { hourlyRate, ...data }: JobData) {
   return prisma.job.create({
     data: {
       ...data,
       userId,
-      rates: {
-        create: {
-          hourlyRate: data.hourlyRate,
-          validFrom: toDbDate(RATE_FROM_START),
-        },
-      },
+      rates: { create: { hourlyRate, validFrom: toDbDate(RATE_FROM_START) } },
     },
     include: { rates: jobRatesInclude },
   });

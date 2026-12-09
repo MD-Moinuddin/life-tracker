@@ -26,7 +26,6 @@ function createJob(name: string, hourlyRate: string, type: JobType) {
     data: {
       userId: alice.id,
       name,
-      hourlyRate,
       type,
       rates: {
         create: { hourlyRate, validFrom: new Date("2000-01-01T00:00:00Z") },

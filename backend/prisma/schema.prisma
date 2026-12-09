@@ -29,7 +29,6 @@ model Job {
   userId                 String
   user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name                   String
-  hourlyRate             Decimal  @db.Decimal(8, 2)
   type                   JobType
   vacationHoursPerYear   Decimal? @db.Decimal(6, 2)
   vacationCarryOverHours Decimal  @default(0) @db.Decimal(6, 2)

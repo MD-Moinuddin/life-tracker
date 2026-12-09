@@ -27,7 +27,6 @@ const ownJob: Job & { rates: RateRecord[]; _count: { shifts: number } } = {
   id: "job-1",
   userId: "user-1",
   name: "Warehouse",
-  hourlyRate: new Prisma.Decimal("13.5"),
   type: "part_time",
   vacationHoursPerYear: null,
   vacationCarryOverHours: new Prisma.Decimal("0"),
