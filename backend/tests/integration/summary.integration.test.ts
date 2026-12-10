@@ -148,7 +148,7 @@ describe("a worked example in October 2026", () => {
     });
     expect(res.body.miniJob).toEqual({
       plannedAmount: "40.00",
-      threshold: "540.00",
+      threshold: "603.00",
       warning: false,
     });
   });
@@ -184,18 +184,19 @@ describe("a worked example in October 2026", () => {
 });
 
 describe("the mini-job warning", () => {
-  it("warns once planned mini-job earnings pass 540, even before anything is earned", async () => {
+  it("warns once planned mini-job earnings pass the limit, even before anything is earned", async () => {
     const cafe = await createJob("Warning cafe", "10.00", "mini_job");
     await addShifts(cafe.id, [
       { date: "2032-01-01", startTime: "00:00", endTime: "18:00" },
       { date: "2032-01-02", startTime: "00:00", endTime: "18:00" },
       { date: "2032-01-03", startTime: "00:00", endTime: "18:00" },
+      { date: "2032-01-04", startTime: "00:00", endTime: "09:18" },
     ]);
     const query = "range=month&date=2032-01-15&now=2032-01-31T23:59";
 
     const atLimit = await getSummary(alice.token, query);
     await addShifts(cafe.id, [
-      { date: "2032-01-04", startTime: "20:00", endTime: "20:01" },
+      { date: "2032-01-05", startTime: "20:00", endTime: "20:01" },
     ]);
     const above = await getSummary(alice.token, query);
     const beforeAnythingIsEarned = await getSummary(
@@ -204,13 +205,13 @@ describe("the mini-job warning", () => {
     );
 
     expect(atLimit.body.miniJob).toEqual({
-      plannedAmount: "540.00",
-      threshold: "540.00",
+      plannedAmount: "633.00",
+      threshold: "633.00",
       warning: false,
     });
     expect(above.body.miniJob).toEqual({
-      plannedAmount: "540.17",
-      threshold: "540.00",
+      plannedAmount: "633.17",
+      threshold: "633.00",
       warning: true,
     });
     expect(beforeAnythingIsEarned.body.totals.earnedMinutes).toBe(0);
@@ -444,6 +445,7 @@ describe("paid leave", () => {
       { date: "2026-12-01", startTime: "00:00", endTime: "18:00" },
       { date: "2026-12-02", startTime: "00:00", endTime: "18:00" },
       { date: "2026-12-03", startTime: "00:00", endTime: "18:00" },
+      { date: "2026-12-04", startTime: "00:00", endTime: "05:19" },
     ]);
     const december = "range=month&date=2026-12-15&now=2026-12-01T00:00";
     // Monday 14 to Friday 18 December, 8 hours a day: 480.00 of leave.
@@ -465,17 +467,17 @@ describe("paid leave", () => {
     const withMiniJobLeave = await getSummary(user.token, december);
 
     expect(partTimeLeaveOnly.body.miniJob).toEqual({
-      plannedAmount: "540.00",
-      threshold: "540.00",
+      plannedAmount: "593.17",
+      threshold: "603.00",
       warning: false,
     });
     expect(withMiniJobLeave.body.miniJob).toEqual({
-      plannedAmount: "550.00",
-      threshold: "540.00",
+      plannedAmount: "603.17",
+      threshold: "603.00",
       warning: true,
     });
     expect(withMiniJobLeave.body.totals).toMatchObject({
-      plannedAmount: "540.00",
+      plannedAmount: "593.17",
       leave: { plannedMinutes: 2460, plannedAmount: "490.00" },
     });
   });

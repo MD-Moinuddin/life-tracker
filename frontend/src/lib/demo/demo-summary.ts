@@ -1,15 +1,12 @@
 import { weekBounds } from "../dates";
 import type { Leave } from "../leave-api";
 import { rateOn } from "../job-rate";
+import { miniJobLimitOn } from "../mini-job";
 import { isLeaveDayTaken, leaveDaysIn } from "../leave-days";
 import { centsOf, priceOf } from "../shift-earnings";
 import type { Shift } from "../shifts-api";
 import type { Summary } from "../summary-api";
 import type { SummaryRange } from "../summary-period";
-
-// Keep in step with the backend's summary service
-// (backend/src/modules/summary/summary.service.ts).
-const MINI_JOB_WARNING_THRESHOLD_CENTS = 54_000;
 
 function periodBounds(range: SummaryRange, date: string) {
   if (range === "week") {
@@ -134,6 +131,7 @@ export function buildDemoSummary(params: {
   const sum = (pick: (row: Row) => number) =>
     rows.reduce((total, row) => total + pick(row), 0);
   // Planned paid leave of mini-jobs counts towards the monthly limit.
+  const miniJobLimitCents = miniJobLimitOn(from) * 100;
   const miniJobPlannedCents = sum((row) =>
     row.type === "mini_job" ? row.plannedCents + row.leavePlannedCents : 0,
   );
@@ -186,8 +184,8 @@ export function buildDemoSummary(params: {
       range === "month"
         ? {
             plannedAmount: toAmount(miniJobPlannedCents),
-            threshold: toAmount(MINI_JOB_WARNING_THRESHOLD_CENTS),
-            warning: miniJobPlannedCents > MINI_JOB_WARNING_THRESHOLD_CENTS,
+            threshold: toAmount(miniJobLimitCents),
+            warning: miniJobPlannedCents > miniJobLimitCents,
           }
         : undefined,
   };

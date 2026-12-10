@@ -831,7 +831,7 @@ describe("demo summary", () => {
     expect(week.from).toBe("2026-10-26");
     expect(week.miniJob).toBeUndefined();
     expect(month.from).toBe("2026-10-01");
-    expect(month.miniJob?.threshold).toBe("540.00");
+    expect(month.miniJob?.threshold).toBe("603.00");
     expect(Number(month.totals.plannedMinutes)).toBeGreaterThanOrEqual(
       week.totals.plannedMinutes,
     );
