@@ -11,9 +11,9 @@ describe("MiniJobSpotlight", () => {
   it("starts under the limit, with how much is left", () => {
     render(<MiniJobSpotlight />);
 
-    expect(screen.getByText("€420.00")).toBeDefined();
+    expect(screen.getByText("€480.00")).toBeDefined();
     expect(
-      screen.getByText("€120.00 left before the limit of €540.00"),
+      screen.getByText("€120.00 left before the limit of €600.00"),
     ).toBeDefined();
     const bar = screen.getByRole("progressbar");
     expect(bar.firstElementChild?.className).toContain("bg-accent");
@@ -32,7 +32,7 @@ describe("MiniJobSpotlight", () => {
   it("shows the warning, in the warning colour, once the limit is passed", () => {
     render(<MiniJobSpotlight />);
 
-    fireEvent.change(slider(), { target: { value: "600" } });
+    fireEvent.change(slider(), { target: { value: "660" } });
 
     expect(
       screen.getByText(
@@ -46,12 +46,12 @@ describe("MiniJobSpotlight", () => {
 
   it("takes the warning away again when the plans come back under the limit", () => {
     render(<MiniJobSpotlight />);
-    fireEvent.change(slider(), { target: { value: "600" } });
+    fireEvent.change(slider(), { target: { value: "660" } });
 
-    fireEvent.change(slider(), { target: { value: "300" } });
+    fireEvent.change(slider(), { target: { value: "360" } });
 
     expect(
-      screen.getByText("€240.00 left before the limit of €540.00"),
+      screen.getByText("€240.00 left before the limit of €600.00"),
     ).toBeDefined();
     expect(screen.queryByText(/Over the limit/)).toBeNull();
   });
@@ -61,11 +61,11 @@ describe("MiniJobSpotlight", () => {
 
     expect(
       screen
-        .getByText("€120.00 left before the limit of €540.00")
+        .getByText("€120.00 left before the limit of €600.00")
         .getAttribute("aria-live"),
     ).toBe("polite");
     expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe(
-      "€420.00 of €540.00",
+      "€480.00 of €600.00",
     );
   });
 

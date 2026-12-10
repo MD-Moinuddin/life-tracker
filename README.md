@@ -28,7 +28,7 @@ Version 1.1 is the first real tracking module. It lets me track hours and earnin
 - Jobs, each with an hourly rate and a type (part-time or mini-job)
 - Shifts for a job, with a date, start and end time, a break, and optional notes. They are shown in two lists: upcoming shifts and history
 - A weekly and monthly summary that shows what I have earned so far next to what I have planned
-- A mini-job warning that shows when my planned mini-job earnings for a month go over 540 euros. It never blocks me from adding more shifts
+- A mini-job warning that shows when my planned mini-job earnings for a month go over the limit of the year (556 euros in 2025, 603 in 2026, 633 in 2027). It never blocks me from adding more shifts
 
 ## Versions 1.2 to 1.5: Password reset, redesign, demo, and paid vacation
 
@@ -52,7 +52,7 @@ Version 1.6 is a pass over every page, so that a visitor never has to guess what
 - **Dashboard.** A "This week" card with those three figures, a "Coming up" card with today's shifts and the next two, and a vacation card that says how much is taken and what is planned. The floating Add button is gone: Add shift and Add job stay in the page header, also on a phone
 - **Shifts.** One switch for Upcoming, History and Week. Rows open when pressed: Edit on a computer, and a bottom sheet with Edit, Delete and Cancel on a phone. Times read "18:00 to 00:00 (next day)", and job-type badges are gone from the rows
 - **Week view.** A summary strip, a Today button, a calendar board with a big date number per day and shift blocks tinted in the job colour, "+ Add" on an empty day that opens the form on that day, and on a phone a seven-day strip that jumps to a day
-- **Jobs.** A whole job card opens the job, with a "›" to show it. Edit and Delete are on the job's page. A mini-job shows "limit €540 a month"
+- **Jobs.** A whole job card opens the job, with a "›" to show it. Edit and Delete are on the job's page. A mini-job shows "limit €603 a month" (the limit of the current year)
 - **Summary.** It opens with one sentence ("You have earned €X of €Y planned") and a bar, then the three figures. The "where your earnings come from" bar only shows when two or more jobs have earned something, and the cards and table switch is a small "View as table" link
 - **Consistent money.** Totals are rounded once per job, the same way on Shifts, the Dashboard and the Summary, so they agree to the cent
 - **App footer.** Every signed-in page has a footer that stays at the bottom of the screen

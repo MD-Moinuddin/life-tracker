@@ -1,13 +1,12 @@
 import { Prisma } from "../../generated/prisma/client";
 import { rateOn } from "../../lib/job-rate";
 import { countedDays, daysInRange } from "../../lib/leave-days";
+import { miniJobLimitOn } from "../../lib/mini-job-limit";
 import { periodBounds } from "../../lib/period";
 import { listLeaveInRange } from "../leave/leave.service";
 import type { LeaveResponse } from "../leave/leave.service";
 import { listShiftsInRange } from "../shifts/shift.service";
 import type { SummaryQuery } from "./summary.schema";
-
-const MINI_JOB_WARNING_THRESHOLD = new Prisma.Decimal(540);
 
 type ShiftResponse = Awaited<ReturnType<typeof listShiftsInRange>>[number];
 type JobResponse = ShiftResponse["job"];
@@ -164,6 +163,8 @@ export async function getSummary(
       .map((row) => row.plannedAmount.plus(row.leavePlannedAmount)),
   );
 
+  const miniJobLimit = new Prisma.Decimal(miniJobLimitOn(from));
+
   return {
     from,
     to,
@@ -201,8 +202,8 @@ export async function getSummary(
       range === "month"
         ? {
             plannedAmount: miniJobPlanned.toFixed(2),
-            threshold: MINI_JOB_WARNING_THRESHOLD.toFixed(2),
-            warning: miniJobPlanned.greaterThan(MINI_JOB_WARNING_THRESHOLD),
+            threshold: miniJobLimit.toFixed(2),
+            warning: miniJobPlanned.greaterThan(miniJobLimit),
           }
         : undefined,
   };

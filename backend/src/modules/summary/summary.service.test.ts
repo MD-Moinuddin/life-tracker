@@ -264,26 +264,26 @@ describe("earned and planned", () => {
 });
 
 describe("mini-job warning", () => {
-  it("does not warn at exactly 540.00 and warns above it", async () => {
-    mockShifts([shiftFor(cafe, 3240)]);
+  it("does not warn at exactly 603.00 and warns above it", async () => {
+    mockShifts([shiftFor(cafe, 3618)]);
     const atLimit = await getSummary("user-1", month);
-    mockShifts([shiftFor(cafe, 3241)]);
+    mockShifts([shiftFor(cafe, 3619)]);
     const above = await getSummary("user-1", month);
 
     expect(atLimit.miniJob).toEqual({
-      plannedAmount: "540.00",
-      threshold: "540.00",
+      plannedAmount: "603.00",
+      threshold: "603.00",
       warning: false,
     });
     expect(above.miniJob).toEqual({
-      plannedAmount: "540.17",
-      threshold: "540.00",
+      plannedAmount: "603.17",
+      threshold: "603.00",
       warning: true,
     });
   });
 
   it("warns on planned earnings, even when nothing is earned yet", async () => {
-    mockShifts([shiftFor(cafe, 3241)]);
+    mockShifts([shiftFor(cafe, 3619)]);
 
     const result = await getSummary("user-1", {
       ...month,
@@ -302,13 +302,30 @@ describe("mini-job warning", () => {
     expect(result.totals.plannedAmount).toBe("1300.00");
     expect(result.miniJob).toEqual({
       plannedAmount: "100.00",
-      threshold: "540.00",
+      threshold: "603.00",
       warning: false,
     });
   });
 
+  it("uses the limit of the year of the month", async () => {
+    mockShifts([]);
+    const december = await getSummary("user-1", {
+      range: "month",
+      date: "2026-12-15",
+      now: month.now,
+    });
+    const january = await getSummary("user-1", {
+      range: "month",
+      date: "2027-01-15",
+      now: month.now,
+    });
+
+    expect(december.miniJob?.threshold).toBe("603.00");
+    expect(january.miniJob?.threshold).toBe("633.00");
+  });
+
   it("leaves the mini-job block out of the week summary", async () => {
-    mockShifts([shiftFor(cafe, 3241)]);
+    mockShifts([shiftFor(cafe, 3619)]);
 
     const result = await getSummary("user-1", {
       range: "week",
@@ -336,7 +353,7 @@ describe("an empty period", () => {
     });
     expect(result.miniJob).toEqual({
       plannedAmount: "0.00",
-      threshold: "540.00",
+      threshold: "603.00",
       warning: false,
     });
   });
@@ -523,7 +540,7 @@ describe("paid leave", () => {
   });
 
   it("adds planned mini-job leave to the mini-job limit, not part-time leave", async () => {
-    mockShifts([shiftFor(cafe, 3000)]);
+    mockShifts([shiftFor(cafe, 3378)]);
     mockLeave([
       leaveFor(warehouse, { minutesPerDay: 720 }),
       leaveFor(cafe, {
@@ -538,10 +555,10 @@ describe("paid leave", () => {
     const result = await getSummary("user-1", month);
 
     expect(result.miniJob).toEqual({
-      plannedAmount: "540.17",
-      threshold: "540.00",
+      plannedAmount: "603.17",
+      threshold: "603.00",
       warning: true,
     });
-    expect(result.totals.plannedAmount).toBe("500.00");
+    expect(result.totals.plannedAmount).toBe("563.00");
   });
 });

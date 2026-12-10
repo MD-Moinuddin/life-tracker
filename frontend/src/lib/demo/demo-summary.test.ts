@@ -174,7 +174,7 @@ describe("buildDemoSummary", () => {
     expect(summary.miniJob).toBeUndefined();
   });
 
-  it("measures a month's planned mini-job earnings against the €540 limit", () => {
+  it("measures a month's planned mini-job earnings against the €603 limit", () => {
     const mini = (id: string, minutes: number) =>
       shift({
         id,
@@ -189,21 +189,21 @@ describe("buildDemoSummary", () => {
         jobId: "job-m",
       });
     const under = buildDemoSummary({
-      shifts: [mini("a", 36 * 60)],
+      shifts: [mini("a", 40 * 60 + 12)],
       range: "month",
       date: "2026-10-07",
       now: NOW,
     });
     const over = buildDemoSummary({
-      shifts: [mini("a", 36 * 60 + 60)],
+      shifts: [mini("a", 40 * 60 + 13)],
       range: "month",
       date: "2026-10-07",
       now: NOW,
     });
 
     expect(under.miniJob).toEqual({
-      plannedAmount: "540.00",
-      threshold: "540.00",
+      plannedAmount: "603.00",
+      threshold: "603.00",
       warning: false,
     });
     expect(over.miniJob?.warning).toBe(true);
@@ -415,9 +415,12 @@ describe("buildDemoSummary, paid leave", () => {
   it("adds a mini-job's planned leave to the mini-job limit, but not a part-time job's", () => {
     const cafe = job("Cafe", "10.00", "mini_job");
     const warehouse = job("Warehouse", "12.00", "part_time");
-    const shifts = ["2026-12-01", "2026-12-02", "2026-12-03"].map((date) =>
-      shiftOf(cafe, date, "00:00", "18:00", 1080),
-    );
+    const shifts = [
+      ...["2026-12-01", "2026-12-02", "2026-12-03"].map((date) =>
+        shiftOf(cafe, date, "00:00", "18:00", 1080),
+      ),
+      shiftOf(cafe, "2026-12-04", "00:00", "05:19", 319),
+    ];
     // Monday 14 to Friday 18 December, 8 hours a day: 480.00 of leave.
     const warehouseLeave = leaveOf(warehouse, {
       startDate: "2026-12-14",
@@ -445,17 +448,17 @@ describe("buildDemoSummary, paid leave", () => {
     const withMiniJobLeave = december([warehouseLeave, cafeLeave]);
 
     expect(partTimeLeaveOnly.miniJob).toEqual({
-      plannedAmount: "540.00",
-      threshold: "540.00",
+      plannedAmount: "593.17",
+      threshold: "603.00",
       warning: false,
     });
     expect(withMiniJobLeave.miniJob).toEqual({
-      plannedAmount: "550.00",
-      threshold: "540.00",
+      plannedAmount: "603.17",
+      threshold: "603.00",
       warning: true,
     });
     expect(withMiniJobLeave.totals).toMatchObject({
-      plannedAmount: "540.00",
+      plannedAmount: "593.17",
       leave: { plannedMinutes: 2460, plannedAmount: "490.00" },
     });
   });

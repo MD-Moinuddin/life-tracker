@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, weekBounds } from "../dates";
 import { jobColor } from "../job-color";
 import { countedDays } from "../leave-days";
+import { miniJobLimitFor } from "../mini-job";
 import {
   shiftEndDate,
   shiftLengthMinutes,
@@ -136,7 +137,7 @@ describe("buildDemoData", () => {
     expect(hours(mini?.id)).toBeLessThanOrEqual(9);
   });
 
-  it("keeps a full month of the mini-job under the €540 limit", () => {
+  it("keeps a full month of the mini-job under the limit", () => {
     const mini = jobs.find((job) => job.type === "mini_job");
     const rate = Number(mini?.hourlyRate);
     const weekly =
@@ -155,8 +156,8 @@ describe("buildDemoData", () => {
         60) *
       rate;
 
-    expect(weekly * 4).toBeLessThan(540);
-    expect(weekly * 4).toBeGreaterThan(540 * 0.8);
+    expect(weekly * 4).toBeLessThan(miniJobLimitFor(2026));
+    expect(weekly * 4).toBeGreaterThan(miniJobLimitFor(2026) * 0.8);
   });
 
   it("gives every shift and job its own id, and every job shifts", () => {

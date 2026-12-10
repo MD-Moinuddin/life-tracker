@@ -9,6 +9,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../lib/api-client";
 import { deleteJob, listJobs, updateJob } from "../lib/jobs-api";
+import { miniJobLimitLabel } from "../lib/mini-job";
 import type { JobWithShiftCount } from "../lib/jobs-api";
 import { deleteLeave, listLeave, updateLeave } from "../lib/leave-api";
 import type { Leave } from "../lib/leave-api";
@@ -596,7 +597,7 @@ describe("JobDetailPage paid vacation", () => {
       ]);
       renderPage();
 
-      expect(await screen.findByText("limit €540 a month")).toBeDefined();
+      expect(await screen.findByText(miniJobLimitLabel())).toBeDefined();
     });
 
     it("shows no limit for a part-time job", async () => {
