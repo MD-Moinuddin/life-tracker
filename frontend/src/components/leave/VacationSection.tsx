@@ -23,6 +23,8 @@ interface VacationSectionProps {
   jobs: JobWithShiftCount[];
   // After leave is added, edited or deleted here (adding can remove shifts).
   onChanged?: () => void;
+  // The id the page links to, for a way to jump here.
+  id?: string;
 }
 
 // The paid vacation of one job that tracks it: balance, year and booked
@@ -31,6 +33,7 @@ export function VacationSection({
   job,
   jobs,
   onChanged,
+  id,
 }: VacationSectionProps) {
   const toast = useToast();
   const headingId = useId();
@@ -70,7 +73,11 @@ export function VacationSection({
   }
 
   return (
-    <section aria-labelledby={headingId} className="mt-6 space-y-4">
+    <section
+      id={id}
+      aria-labelledby={headingId}
+      className="mt-6 scroll-mt-4 space-y-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SectionHeading
           id={headingId}

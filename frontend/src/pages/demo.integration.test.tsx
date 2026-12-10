@@ -80,9 +80,10 @@ describe("the demo, through the real pages", () => {
   it("adds a raise on a job's Pay rate section and lists it", async () => {
     renderDemoAt("/jobs/demo-job-cafe");
 
-    const section = within(
-      await screen.findByRole("region", { name: "Pay rate" }),
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Manage rates ›" }),
     );
+    const section = within(screen.getByRole("region", { name: "Pay rate" }));
     fireEvent.click(
       section.getByRole("button", { name: /raise from a date/i }),
     );

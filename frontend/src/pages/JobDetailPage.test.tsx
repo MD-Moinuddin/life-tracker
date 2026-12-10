@@ -9,13 +9,14 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../lib/api-client";
 import { deleteJob, listJobs, updateJob } from "../lib/jobs-api";
-import { miniJobLimitLabel } from "../lib/mini-job";
 import type { JobWithShiftCount } from "../lib/jobs-api";
 import { deleteLeave, listLeave, updateLeave } from "../lib/leave-api";
 import type { Leave } from "../lib/leave-api";
-import { listShifts } from "../lib/shifts-api";
+import { createShift, listShifts } from "../lib/shifts-api";
+import { getSummary } from "../lib/summary-api";
+import type { Summary } from "../lib/summary-api";
 import { ToastProvider } from "../components/ui/ToastProvider";
-import { makeLeave, makeShift, noVacation } from "../test/fixtures";
+import { makeLeave, makeShift, noLeave, noVacation } from "../test/fixtures";
 import { JobDetailPage } from "./JobDetailPage";
 
 vi.mock("../lib/jobs-api", async (importOriginal) => ({
@@ -25,7 +26,11 @@ vi.mock("../lib/jobs-api", async (importOriginal) => ({
   updateJob: vi.fn(),
   deleteJob: vi.fn(),
 }));
-vi.mock("../lib/shifts-api", () => ({ listShifts: vi.fn() }));
+vi.mock("../lib/shifts-api", () => ({
+  listShifts: vi.fn(),
+  createShift: vi.fn(),
+}));
+vi.mock("../lib/summary-api", () => ({ getSummary: vi.fn() }));
 vi.mock("../lib/leave-api", () => ({
   listLeave: vi.fn(),
   createLeave: vi.fn(),
@@ -55,6 +60,22 @@ const cafe: JobWithShiftCount = {
   hourlyRate: "14.00",
   vacationHoursPerYear: "80.00",
 };
+// December 2026 as the Summary reports it for the month card: nothing planned,
+// and a mini-job block the way the API sends it.
+const emptyMonth: Summary = {
+  from: "2026-10-01",
+  to: "2026-10-31",
+  jobs: [],
+  totals: {
+    earnedMinutes: 0,
+    plannedMinutes: 0,
+    earnedAmount: "0.00",
+    plannedAmount: "0.00",
+    leave: noLeave,
+  },
+  miniJob: { plannedAmount: "0.00", threshold: "603.00", warning: false },
+};
+
 const march = makeLeave({ id: "mar" });
 const august = makeLeave({
   id: "aug",
@@ -89,6 +110,7 @@ function renderPage(path = "/jobs/job-1") {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listJobs).mockResolvedValue([warehouse]);
+  vi.mocked(getSummary).mockResolvedValue(emptyMonth);
   vi.mocked(listShifts).mockResolvedValue({
     items: [
       makeShift({ id: "ended", date: "2026-10-05" }),
@@ -111,21 +133,36 @@ describe("JobDetailPage", () => {
     expect(heading).toBeDefined();
     const header = within(heading.closest("header") as HTMLElement);
     expect(header.getByText("Part-time job")).toBeDefined();
-    expect(header.getByText("€12.00 / hour")).toBeDefined();
+    const payRate = within(
+      screen.getByRole("heading", { name: "Pay rate" }).parentElement!,
+    );
+    expect(payRate.getByText("€12.00")).toBeDefined();
+    expect(payRate.getByText("/ hour")).toBeDefined();
     expect(
       screen.getByRole("link", { name: "Back to jobs" }).getAttribute("href"),
     ).toBe("/jobs");
   });
 
-  it("shows the Pay rate section with the job's rates", async () => {
+  it("opens the rate history from the Pay rate card and closes it again", async () => {
     renderPage();
 
-    const section = await screen.findByRole("region", { name: "Pay rate" });
+    expect(screen.queryByRole("region", { name: "Pay rate" })).toBeNull();
+    const toggle = await screen.findByRole("button", {
+      name: "Manage rates ›",
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+
+    const section = screen.getByRole("region", { name: "Pay rate" });
     expect(within(section).getByText(/From the start/)).toBeDefined();
     expect(within(section).getByText("€12.00")).toBeDefined();
     expect(
       within(section).getByRole("button", { name: /raise from a date/i }),
     ).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide rates" }));
+
+    expect(screen.queryByRole("region", { name: "Pay rate" })).toBeNull();
   });
 
   it("shows the type as a coloured badge and keeps the heading to the name only", async () => {
@@ -211,6 +248,192 @@ describe("JobDetailPage", () => {
     await screen.findByRole("heading", { level: 1, name: "Warehouse" });
     expect(screen.queryByRole("heading", { name: /Paid vacation/ })).toBeNull();
     expect(listLeave).not.toHaveBeenCalled();
+  });
+});
+
+describe("JobDetailPage key facts and shifts", () => {
+  const miniJob: JobWithShiftCount = { ...warehouse, type: "mini_job" };
+
+  function monthWith(
+    miniJobBlock: Summary["miniJob"],
+    plannedAmount = "408.00",
+  ): Summary {
+    return {
+      ...emptyMonth,
+      jobs: [
+        {
+          jobId: "job-1",
+          name: "Warehouse",
+          type: "mini_job",
+          hourlyRate: "12.00",
+          earnedMinutes: 0,
+          plannedMinutes: 0,
+          earnedAmount: "136.00",
+          plannedAmount,
+          leave: noLeave,
+        },
+      ],
+      miniJob: miniJobBlock,
+    };
+  }
+
+  // The page loads first, so the card is found once its heading is there.
+  async function card(label: string) {
+    const heading = await screen.findByRole("heading", { name: label });
+    return within(heading.parentElement!);
+  }
+
+  it("sets a mini-job's planned month against the limit", async () => {
+    vi.mocked(listJobs).mockResolvedValue([miniJob]);
+    vi.mocked(getSummary).mockResolvedValue(
+      monthWith({
+        plannedAmount: "408.00",
+        threshold: "603.00",
+        warning: false,
+      }),
+    );
+    renderPage();
+
+    const month = await card("Mini-job limit · Oct 2026");
+    expect(await month.findByText("€408.00")).toBeDefined();
+    expect(
+      month.getByText("€195.00 left before the €603.00 limit"),
+    ).toBeDefined();
+    expect(month.getByRole("progressbar").getAttribute("aria-valuetext")).toBe(
+      "€408.00 of €603.00",
+    );
+    expect(getSummary).toHaveBeenCalledWith(
+      expect.objectContaining({ range: "month", date: "2026-10-07" }),
+    );
+  });
+
+  it("says how far over the limit a mini-job is", async () => {
+    vi.mocked(listJobs).mockResolvedValue([miniJob]);
+    vi.mocked(getSummary).mockResolvedValue(
+      monthWith({
+        plannedAmount: "620.50",
+        threshold: "603.00",
+        warning: true,
+      }),
+    );
+    renderPage();
+
+    const month = await card("Mini-job limit · Oct 2026");
+    expect(
+      await month.findByText("Over the €603.00 limit by €17.50"),
+    ).toBeDefined();
+  });
+
+  it("shows a part-time job's month without a limit", async () => {
+    vi.mocked(getSummary).mockResolvedValue(monthWith(undefined, "408.00"));
+    renderPage();
+
+    const month = await card("This month · Oct 2026");
+    expect(await month.findByText("€408.00")).toBeDefined();
+    expect(month.getByText("€136.00 earned so far")).toBeDefined();
+    expect(month.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByText(/Mini-job limit/)).toBeNull();
+  });
+
+  it("offers a retry when the month cannot be loaded", async () => {
+    vi.mocked(getSummary).mockRejectedValueOnce(new Error("down"));
+    renderPage();
+
+    const month = await card("This month · Oct 2026");
+    expect(await month.findByText("Could not load this month.")).toBeDefined();
+    vi.mocked(getSummary).mockResolvedValue(monthWith(undefined));
+    fireEvent.click(month.getByRole("button", { name: "Retry" }));
+
+    expect(await month.findByText("€408.00")).toBeDefined();
+  });
+
+  it("names the next raise on the Pay rate card", async () => {
+    vi.mocked(listJobs).mockResolvedValue([
+      {
+        ...warehouse,
+        rates: [
+          { id: "rate-1", hourlyRate: "12.00", validFrom: "2000-01-01" },
+          { id: "rate-2", hourlyRate: "14.00", validFrom: "2026-12-01" },
+        ],
+      },
+    ]);
+    renderPage();
+
+    const payRate = await card("Pay rate");
+    expect(await payRate.findByText("€12.00")).toBeDefined();
+    expect(
+      payRate.getByText("Raise to €14.00 from 1 December 2026"),
+    ).toBeDefined();
+  });
+
+  it("says when no raise is planned", async () => {
+    renderPage();
+
+    const payRate = await card("Pay rate");
+    expect(await payRate.findByText("No raise planned")).toBeDefined();
+  });
+
+  it("shows what is left of the vacation on a card that links to the section", async () => {
+    vi.mocked(listJobs).mockResolvedValue([cafe]);
+    vi.mocked(listLeave).mockResolvedValue([march, august, december, otherJob]);
+    renderPage();
+
+    const vacation = await card("Paid vacation · 2026");
+    expect(await vacation.findByText("12h")).toBeDefined();
+    expect(vacation.getByText("68h of 80h booked")).toBeDefined();
+    expect(
+      vacation.getByRole("link", { name: "Plan leave ›" }).getAttribute("href"),
+    ).toBe("#paid-vacation");
+    expect(
+      (await screen.findByRole("region", { name: "Paid vacation 2026" })).id,
+    ).toBe("paid-vacation");
+  });
+
+  it("puts the shifts under their own heading, without repeating the job's name", async () => {
+    renderPage();
+
+    const shifts = within(
+      await screen.findByRole("region", { name: "Shifts" }),
+    );
+    const rows = await shifts.findAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.textContent).toContain("09:00");
+    expect(rows[0]?.textContent).not.toContain("Warehouse");
+  });
+
+  it("adds a shift for this job without asking which job", async () => {
+    vi.mocked(createShift).mockResolvedValue(makeShift());
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Add shift" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Add a shift" });
+    fireEvent.change(within(dialog).getByLabelText("Start time"), {
+      target: { value: "09:00" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("End time"), {
+      target: { value: "17:00" },
+    });
+    const callsBefore = vi.mocked(getSummary).mock.calls.length;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add shift" }));
+
+    await waitFor(() => expect(createShift).toHaveBeenCalled());
+    expect(createShift).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jobId: "job-1",
+        date: "2026-10-07",
+        startTime: "09:00",
+        endTime: "17:00",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("status").textContent).toBe("Shift added");
+    // The list, the jobs (shift count) and this month are fetched again.
+    await waitFor(() =>
+      expect(vi.mocked(getSummary).mock.calls.length).toBeGreaterThan(
+        callsBefore,
+      ),
+    );
+    expect(vi.mocked(listJobs).mock.calls.length).toBeGreaterThan(1);
   });
 });
 
@@ -405,9 +628,9 @@ describe("JobDetailPage paid vacation", () => {
     const upcoming = within(
       await screen.findByRole("region", { name: "Upcoming shifts" }),
     );
-    expect(await upcoming.findByText("Paid leave · Cafe")).toBeDefined();
-    expect(upcoming.getByText("28 Dec to 29 Dec")).toBeDefined();
-    expect(upcoming.queryByText("Paid leave · Bar")).toBeNull();
+    expect(await upcoming.findByText("28 Dec to 29 Dec")).toBeDefined();
+    expect(upcoming.queryByText("2 Nov to 3 Nov")).toBeNull();
+    expect(upcoming.queryByText(/Paid leave · /)).toBeNull();
     expect(upcoming.getAllByText(/09:00/).length).toBeGreaterThan(0);
     expect(
       upcoming.queryByRole("button", { name: /^Actions for / }),
@@ -561,7 +784,7 @@ describe("JobDetailPage paid vacation", () => {
   });
 
   it("keeps the page working when the leave cannot be loaded, and retries", async () => {
-    vi.mocked(listLeave).mockRejectedValueOnce(new Error("down"));
+    vi.mocked(listLeave).mockRejectedValue(new Error("down"));
     renderPage();
 
     const alert = await screen.findByRole("alert");
@@ -573,13 +796,23 @@ describe("JobDetailPage paid vacation", () => {
       await screen.findByRole("region", { name: "Upcoming shifts" }),
     ).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    vi.mocked(listLeave).mockResolvedValue([march]);
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
 
     await screen.findByRole("region", { name: "Paid vacation balance" });
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   describe("editing and deleting the job", () => {
+    async function openDeleteDialog() {
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "More actions for Warehouse",
+        }),
+      );
+      fireEvent.click(screen.getByRole("menuitem", { name: "Delete job…" }));
+    }
+
     beforeEach(() => {
       vi.mocked(listJobs).mockResolvedValue([warehouse]);
       vi.mocked(listShifts).mockResolvedValue({
@@ -591,20 +824,17 @@ describe("JobDetailPage paid vacation", () => {
       vi.mocked(listLeave).mockResolvedValue([]);
     });
 
-    it("names the monthly limit next to a mini-job only", async () => {
-      vi.mocked(listJobs).mockResolvedValue([
-        { ...warehouse, type: "mini_job" },
-      ]);
-      renderPage();
-
-      expect(await screen.findByText(miniJobLimitLabel())).toBeDefined();
-    });
-
-    it("shows no limit for a part-time job", async () => {
+    it("keeps Delete job out of the header, in the more-actions menu", async () => {
       renderPage();
       await screen.findByRole("heading", { level: 1, name: "Warehouse" });
 
-      expect(screen.queryByText(/limit/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Delete job…" })).toBeNull();
+      fireEvent.click(
+        screen.getByRole("button", { name: "More actions for Warehouse" }),
+      );
+      expect(
+        screen.getByRole("menuitem", { name: "Delete job…" }),
+      ).toBeDefined();
     });
 
     it("edits the job in a dialog without sending the rate", async () => {
@@ -692,9 +922,7 @@ describe("JobDetailPage paid vacation", () => {
     it("asks before deleting, naming the job and its shifts", async () => {
       vi.mocked(listJobs).mockResolvedValue([{ ...warehouse, shiftCount: 3 }]);
       renderPage();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Delete job…" }),
-      );
+      await openDeleteDialog();
 
       const dialog = screen.getByRole("dialog", { name: "Delete job?" });
       expect(
@@ -707,9 +935,7 @@ describe("JobDetailPage paid vacation", () => {
       vi.mocked(listJobs).mockResolvedValue([{ ...warehouse, shiftCount: 3 }]);
       vi.mocked(deleteJob).mockResolvedValue(undefined);
       renderPage();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Delete job…" }),
-      );
+      await openDeleteDialog();
 
       fireEvent.click(
         within(screen.getByRole("dialog")).getByRole("button", {
@@ -726,9 +952,7 @@ describe("JobDetailPage paid vacation", () => {
 
     it("keeps the job when the delete is cancelled", async () => {
       renderPage();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Delete job…" }),
-      );
+      await openDeleteDialog();
 
       fireEvent.click(
         within(screen.getByRole("dialog")).getByRole("button", {
@@ -745,9 +969,7 @@ describe("JobDetailPage paid vacation", () => {
         new ApiError(404, "Job not found"),
       );
       renderPage();
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Delete job…" }),
-      );
+      await openDeleteDialog();
 
       const dialog = screen.getByRole("dialog", { name: "Delete job?" });
       fireEvent.click(

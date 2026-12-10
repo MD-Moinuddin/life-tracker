@@ -37,6 +37,7 @@ interface ShiftsBlockProps extends LeaveHandlers {
   emptyMessage: string;
   today: string;
   highlightNext?: boolean;
+  showJob: boolean;
   onEdit?: (shift: Shift) => void;
   onDelete?: (shift: Shift) => void;
 }
@@ -51,6 +52,7 @@ function ShiftsBlock({
   emptyMessage,
   today,
   highlightNext = false,
+  showJob,
   onEdit,
   onDelete,
   onEditLeave,
@@ -72,6 +74,7 @@ function ShiftsBlock({
               leaveDays={week.leaveDays}
               today={today}
               nextShiftId={highlightNext ? shifts[0]?.id : undefined}
+              showJob={showJob}
               onEdit={onEdit}
               onDelete={onDelete}
               onEditLeave={onEditLeave}
@@ -90,6 +93,8 @@ interface ShiftSectionsProps extends LeaveHandlers {
   // it shows and the switch itself; without them the list has its own tabs.
   tab?: Tab;
   switcher?: ReactNode;
+  // Name the job on every row. Off on a job's own page, where the title says it.
+  showJob?: boolean;
   onEdit?: (shift: Shift) => void;
   onDelete?: (shift: Shift) => void;
 }
@@ -98,6 +103,7 @@ export function ShiftSections({
   lists,
   tab: controlledTab,
   switcher,
+  showJob = true,
   onEdit,
   onDelete,
   onEditLeave,
@@ -141,6 +147,7 @@ export function ShiftSections({
             emptyMessage="No upcoming shifts."
             today={lists.today}
             highlightNext
+            showJob={showJob}
             onEdit={onEdit}
             onDelete={onDelete}
             onEditLeave={onEditLeave}
@@ -156,6 +163,7 @@ export function ShiftSections({
             leaveClamp={{ weekStart: lists.weekStart, before: lists.today }}
             emptyMessage="No finished shifts in this week."
             today={lists.today}
+            showJob={showJob}
             onEdit={onEdit}
             onDelete={onDelete}
             onEditLeave={onEditLeave}

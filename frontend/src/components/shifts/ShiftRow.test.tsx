@@ -41,6 +41,15 @@ describe("ShiftRow", () => {
     expect(screen.getByText("Early start")).toBeDefined();
   });
 
+  it("starts with the times instead of the job where the page names the job", () => {
+    renderRow(makeShift({ workedMinutes: 450 }), { showJob: false });
+
+    expect(screen.queryByText("Warehouse")).toBeNull();
+    expect(screen.getByText("09:00 to 17:00")).toBeDefined();
+    expect(screen.getByText("7h 30m")).toBeDefined();
+    expect(screen.getByText("€90.00")).toBeDefined();
+  });
+
   it("marks a shift that ends the next day", () => {
     renderRow(
       makeShift({

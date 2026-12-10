@@ -344,7 +344,10 @@ describe("accessibility", () => {
     expect((await axe(document.body)).violations).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete job…" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "More actions for Warehouse" }),
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete job…" }));
     await screen.findByRole("dialog", { name: "Delete job?" });
     expect((await axe(document.body)).violations).toHaveLength(0);
   });
