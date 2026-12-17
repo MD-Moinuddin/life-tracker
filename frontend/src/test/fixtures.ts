@@ -9,6 +9,7 @@ export function makeShift(overrides: Partial<Shift> = {}): Shift {
   return {
     id: "shift-1",
     jobId: "job-1",
+    hourlyRate: "12.00",
     job: {
       id: "job-1",
       name: "Warehouse",
@@ -55,7 +56,13 @@ export function makeLeave(overrides: Partial<Leave> = {}): Leave {
   return {
     id: "leave-1",
     jobId: "job-1",
-    job: { id: "job-1", name: "Cafe", hourlyRate: "14.00", type: "part_time" },
+    job: {
+      id: "job-1",
+      name: "Cafe",
+      hourlyRate: "14.00",
+      type: "part_time",
+      rates: [{ id: "rate-1", hourlyRate: "14.00", validFrom: "2000-01-01" }],
+    },
     type: "paid_vacation",
     startDate: "2026-03-09",
     endDate: "2026-03-13",

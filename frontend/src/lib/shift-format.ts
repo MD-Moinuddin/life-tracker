@@ -107,6 +107,18 @@ export function formatLongDate(date: string): string {
   return longDate.format(new Date(`${date}T00:00:00Z`)).replace(",", "");
 }
 
+const longDateWithYear = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+// "1 January 2027". For dates that can be years apart, such as a pay rate's start.
+export function formatDateWithYear(date: string): string {
+  return longDateWithYear.format(new Date(`${date}T00:00:00Z`));
+}
+
 // Like formatDuration, but a shortfall is written with a minus sign: "−8h".
 export function formatSignedDuration(minutes: number): string {
   return minutes < 0 ? `−${formatDuration(-minutes)}` : formatDuration(minutes);

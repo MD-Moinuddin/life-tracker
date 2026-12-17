@@ -50,6 +50,9 @@ describe("LeaveRow", () => {
           id: "job-1",
           name: "Cafe",
           hourlyRate: "12.35",
+          rates: [
+            { id: "rate-1", hourlyRate: "12.35", validFrom: "2000-01-01" },
+          ],
           type: "part_time",
         },
       }),

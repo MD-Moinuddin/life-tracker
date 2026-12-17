@@ -2,7 +2,7 @@ import { addDays, weekBounds } from "./dates";
 import type { Leave } from "./leave-api";
 import { isLeaveDayTaken, leaveDaysIn, leaveTotals } from "./leave-days";
 import type { Shift } from "./shifts-api";
-import { formatCents, shiftEarningsCents } from "./shift-earnings";
+import { centsOf, formatCents, priceOf } from "./shift-earnings";
 import { formatDuration } from "./shift-format";
 import { pluralize } from "./plural";
 
@@ -22,24 +22,18 @@ export interface ShiftWeek extends ShiftTotals {
 // single row still shows its own rounded amount, so the rows of a long list can
 // be a cent off the total, never the other way round.
 export function totalsOf(shifts: Shift[]): ShiftTotals {
-  const byJob = new Map<string, { job: Shift["job"]; minutes: number }>();
+  const byJob = new Map<string, { minutes: number; price: number }>();
   for (const shift of shifts) {
-    const entry = byJob.get(shift.job.id);
-    if (entry) {
-      entry.minutes += shift.workedMinutes;
-    } else {
-      byJob.set(shift.job.id, { job: shift.job, minutes: shift.workedMinutes });
-    }
+    const entry = byJob.get(shift.job.id) ?? { minutes: 0, price: 0 };
+    entry.minutes += shift.workedMinutes;
+    entry.price += priceOf(shift.hourlyRate, shift.workedMinutes);
+    byJob.set(shift.job.id, entry);
   }
   const jobs = [...byJob.values()];
   return {
     count: shifts.length,
     minutes: jobs.reduce((sum, { minutes }) => sum + minutes, 0),
-    cents: jobs.reduce(
-      (sum, { job, minutes }) =>
-        sum + shiftEarningsCents({ job, workedMinutes: minutes }),
-      0,
-    ),
+    cents: jobs.reduce((sum, { price }) => sum + centsOf(price), 0),
   };
 }
 

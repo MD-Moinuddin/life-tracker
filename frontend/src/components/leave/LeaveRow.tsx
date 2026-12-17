@@ -132,7 +132,7 @@ function LeaveDayRow({
   isPlanned: boolean;
   actions: ActionMenuItem[];
 }) {
-  const cents = leaveDayCents(leave);
+  const cents = leaveDayCents(leave, date);
   const day = formatDay(date);
 
   return (

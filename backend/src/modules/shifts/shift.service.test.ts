@@ -36,8 +36,14 @@ const shiftRow = {
   job: {
     id: "job-1",
     name: "Warehouse",
-    hourlyRate: new Prisma.Decimal("13.5"),
     type: "part_time" as const,
+    rates: [
+      {
+        id: "rate-1",
+        hourlyRate: new Prisma.Decimal("13.5"),
+        validFrom: new Date("2000-01-01T00:00:00Z"),
+      },
+    ],
   },
 };
 

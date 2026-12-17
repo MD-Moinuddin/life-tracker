@@ -1,6 +1,5 @@
 import { APP_NAME } from "../../lib/app-name";
 import type { IconName } from "../ui/Icon";
-import { MINI_JOB_MONTHLY_LIMIT_EUROS } from "../../lib/mini-job";
 
 // All landing page copy and the example figures live here, so changing the
 // wording never means editing a component. Money stays a string, as in the API.
@@ -143,19 +142,19 @@ export const LANDING_FEATURES: readonly LandingFeature[] = [
   },
 ];
 
-// The slider example. The limit here is only an example: the real one comes
-// from the app.
+// The slider example. Its limit is a round example figure, not the real one:
+// the real limit depends on the year and comes from the app.
 export const MINI_JOB_SPOTLIGHT = {
   eyebrow: "Mini-job limit",
   title: "See it before you pass your limit",
   lead: "Plan your shifts for the month and watch your planned earnings against the limit. The warning shows up while you can still change your plans.",
   caption: "Planned this month (example)",
   sliderLabel: "Try different planned earnings",
-  limit: MINI_JOB_MONTHLY_LIMIT_EUROS,
+  limit: 600,
   min: 100,
-  max: 620,
+  max: 680,
   step: 10,
-  initial: 420,
+  initial: 480,
 } as const;
 
 export const miniJobMessage = (

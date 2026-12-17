@@ -1,4 +1,5 @@
 import { NotFoundError, ValidationError } from "../../lib/errors";
+import { rateOn, toRateResponses, todayIso } from "../../lib/job-rate";
 import { countedDays } from "../../lib/leave-days";
 import { findJobByIdForUser } from "../jobs/job.repository";
 import { JobNotFoundError } from "../jobs/job.service";
@@ -50,14 +51,17 @@ function isoDate(date: Date) {
 }
 
 function toLeaveResponse(leave: LeaveRow) {
+  const rates = toRateResponses(leave.job.rates);
   return {
     id: leave.id,
     jobId: leave.jobId,
     job: {
       id: leave.job.id,
       name: leave.job.name,
-      hourlyRate: leave.job.hourlyRate.toFixed(2),
+      hourlyRate: rateOn(rates, todayIso()),
       type: leave.job.type,
+      // The whole history, so each leave day can be priced by its own date.
+      rates,
     },
     type: leave.type,
     startDate: isoDate(leave.startDate),

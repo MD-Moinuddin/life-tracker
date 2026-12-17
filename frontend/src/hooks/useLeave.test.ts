@@ -9,7 +9,13 @@ vi.mock("../lib/leave-api", () => ({ listLeave: vi.fn() }));
 const christmas: Leave = {
   id: "leave-1",
   jobId: "job-1",
-  job: { id: "job-1", name: "Cafe", hourlyRate: "14.00", type: "part_time" },
+  job: {
+    id: "job-1",
+    name: "Cafe",
+    hourlyRate: "14.00",
+    type: "part_time",
+    rates: [{ id: "rate-1", hourlyRate: "14.00", validFrom: "2000-01-01" }],
+  },
   type: "paid_vacation",
   startDate: "2026-12-21",
   endDate: "2026-12-23",

@@ -11,6 +11,7 @@ function job(overrides: Partial<JobWithShiftCount> = {}): JobWithShiftCount {
     id: "job-1",
     name: "Cafe",
     hourlyRate: "14.00",
+    rates: [{ id: "rate-1", hourlyRate: "14.00", validFrom: "2000-01-01" }],
     type: "part_time",
     createdAt: "2026-01-01T09:00:00.000Z",
     updatedAt: "2026-01-01T09:00:00.000Z",

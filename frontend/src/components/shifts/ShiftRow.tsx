@@ -24,6 +24,9 @@ interface ShiftRowProps {
   // Name the day ("Today", "Tomorrow") on the row. Off where a heading already
   // names the day.
   showRelativeDay?: boolean;
+  // Name the job on the row. Off on a job's own page, where the title already
+  // says it; the row then starts with the time.
+  showJob?: boolean;
   // With these the row can be pressed: on a screen it edits the shift, on a
   // phone it offers Edit and Delete in a sheet. A "..." menu (not on a phone)
   // keeps both too.
@@ -40,6 +43,7 @@ export function ShiftRow({
   today,
   isNext = false,
   showRelativeDay = true,
+  showJob = true,
   onEdit,
   onDelete,
 }: ShiftRowProps) {
@@ -78,7 +82,7 @@ export function ShiftRow({
       <div className="min-w-0 flex-1 text-left">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <p className="min-w-0 truncate font-semibold text-ink">
-            {shift.job.name}
+            {showJob ? shift.job.name : formatTimeRange(shift)}
           </p>
           {relative && (
             <span
@@ -98,7 +102,9 @@ export function ShiftRow({
             {`${formatDay(shift.date)}, ${formatTimeRange(shift)}, ${formatDuration(shift.workedMinutes)}`}
           </span>
           <span aria-hidden="true">
-            {`${formatTimeRange(shift)} · ${formatDuration(shift.workedMinutes)}`}
+            {showJob
+              ? `${formatTimeRange(shift)} · ${formatDuration(shift.workedMinutes)}`
+              : formatDuration(shift.workedMinutes)}
           </span>
         </p>
         {shift.notes && (

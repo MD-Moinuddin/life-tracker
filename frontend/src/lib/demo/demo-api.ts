@@ -2,6 +2,8 @@ import { ApiError } from "../api-client";
 import type { ApiFetchOptions } from "../api-client";
 import type { Job, JobWithShiftCount } from "../jobs-api";
 import type { Leave } from "../leave-api";
+import { RATE_FROM_START, rateOn } from "../job-rate";
+import type { JobRate } from "../job-rate";
 import { countedDays } from "../leave-days";
 import { shiftEndDate, workedMinutes } from "../shift-time";
 import type { Shift, ShiftPage } from "../shifts-api";
@@ -14,6 +16,7 @@ import {
   parseJobBody,
   parseLeaveBody,
   parseLeaveQuery,
+  parseRateBody,
   parseShiftBody,
 } from "./demo-validation";
 import type { JobFields } from "./demo-validation";
@@ -34,16 +37,23 @@ function validationError(field: string, message: string): never {
   throw new ApiError(400, "Validation failed", { [field]: [message] });
 }
 
+// The date the "current" rate is read at; the same UTC date the backend uses.
+function today() {
+  return now().slice(0, 10);
+}
+
+// A job as the API returns it: the rate today and the whole history.
+function withCurrentRate(job: DemoJob): DemoJob {
+  return { ...job, hourlyRate: rateOn(job.rates, today()) };
+}
+
 // The job as a shift or a leave entry carries it.
 function jobSummary(jobId: string): Shift["job"] {
-  const job = demoDb.jobs.find((candidate) => candidate.id === jobId);
-  if (!job) {
-    return notFound("Job");
-  }
+  const job = requireJob(jobId);
   return {
     id: job.id,
     name: job.name,
-    hourlyRate: job.hourlyRate,
+    hourlyRate: rateOn(job.rates, today()),
     type: job.type,
   };
 }
@@ -52,6 +62,7 @@ function toShift(shift: DemoShift): Shift {
   return {
     id: shift.id,
     jobId: shift.jobId,
+    hourlyRate: rateOn(requireJob(shift.jobId).rates, shift.date),
     job: jobSummary(shift.jobId),
     date: shift.date,
     startTime: shift.startTime,
@@ -92,7 +103,7 @@ const now = () => new Date().toISOString();
 
 function listJobs(): JobWithShiftCount[] {
   return demoDb.jobs.map((job) => ({
-    ...job,
+    ...withCurrentRate(job),
     shiftCount: demoDb.shifts.filter((shift) => shift.jobId === job.id).length,
   }));
 }
@@ -104,17 +115,27 @@ function createJob(body: unknown): Job {
     id: nextDemoId("demo-job"),
     ...NO_VACATION,
     ...fields,
+    rates: [
+      {
+        id: nextDemoId("demo-rate"),
+        hourlyRate: fields.hourlyRate,
+        validFrom: RATE_FROM_START,
+      },
+    ],
     createdAt: stamp,
     updatedAt: stamp,
   };
   demoDb.jobs.push(job);
-  return job;
+  return withCurrentRate(job);
 }
 
 function updateJob(id: string, body: unknown): Job {
   const job = requireJob(id);
-  Object.assign(job, parseJobBody(body, true), { updatedAt: now() });
-  return job;
+  // Like the backend, editing a job never changes its rate.
+  const fields = { ...parseJobBody(body, true) };
+  delete fields.hourlyRate;
+  Object.assign(job, fields, { updatedAt: now() });
+  return withCurrentRate(job);
 }
 
 function deleteJob(id: string): void {
@@ -123,6 +144,58 @@ function deleteJob(id: string): void {
   // Like the database, deleting a job deletes its shifts and its leave.
   demoDb.shifts = demoDb.shifts.filter((shift) => shift.jobId !== id);
   demoDb.leave = demoDb.leave.filter((entry) => entry.jobId !== id);
+}
+
+function requireRate(job: DemoJob, rateId: string): JobRate {
+  return job.rates.find((rate) => rate.id === rateId) ?? notFound("Rate");
+}
+
+// A job has at most one rate per start date. `exceptId` skips the rate being
+// edited.
+function assertDateFree(job: DemoJob, validFrom: string, exceptId?: string) {
+  if (
+    job.rates.some(
+      (rate) => rate.validFrom === validFrom && rate.id !== exceptId,
+    )
+  ) {
+    validationError("validFrom", "This job already has a rate from that date");
+  }
+}
+
+function createRate(jobId: string, body: unknown): JobRate {
+  const job = requireJob(jobId);
+  const fields = parseRateBody(body, false);
+  assertDateFree(job, fields.validFrom);
+  const rate: JobRate = { id: nextDemoId("demo-rate"), ...fields };
+  job.rates.push(rate);
+  return rate;
+}
+
+function updateRate(jobId: string, rateId: string, body: unknown): JobRate {
+  const job = requireJob(jobId);
+  const rate = requireRate(job, rateId);
+  const fields = parseRateBody(body, true);
+  if (rate.validFrom === RATE_FROM_START && fields.validFrom !== undefined) {
+    validationError(
+      "validFrom",
+      "The first rate always starts from the beginning",
+    );
+  }
+  if (fields.validFrom !== undefined) {
+    assertDateFree(job, fields.validFrom, rate.id);
+  }
+  Object.assign(rate, fields);
+  return rate;
+}
+
+// The first rate can never be deleted, so a job always keeps at least one.
+function deleteRate(jobId: string, rateId: string): void {
+  const job = requireJob(jobId);
+  const rate = requireRate(job, rateId);
+  if (rate.validFrom === RATE_FROM_START) {
+    validationError("rate", "The first rate cannot be deleted");
+  }
+  job.rates = job.rates.filter((candidate) => candidate.id !== rate.id);
 }
 
 function listShifts(query: URLSearchParams): ShiftPage {
@@ -182,7 +255,10 @@ function deleteShift(id: string): void {
 }
 
 function toLeave(leave: DemoLeave): Leave {
-  return { ...leave, job: jobSummary(leave.jobId) };
+  return {
+    ...leave,
+    job: { ...jobSummary(leave.jobId), rates: requireJob(leave.jobId).rates },
+  };
 }
 
 // In start order, like the backend.
@@ -316,10 +392,24 @@ function getSummary(query: URLSearchParams) {
 
 function route(method: string, path: string, body: unknown): unknown {
   const url = new URL(path, "http://demo.local");
-  const [, resource, encodedId] = url.pathname.split("/");
+  const [, resource, encodedId, subResource, encodedSubId] =
+    url.pathname.split("/");
   const id =
     encodedId === undefined ? undefined : decodeURIComponent(encodedId);
+  const rateId =
+    encodedSubId === undefined ? undefined : decodeURIComponent(encodedSubId);
   const isCollection = id === undefined;
+
+  if (resource === "jobs" && id !== undefined && subResource === "rates") {
+    if (rateId === undefined && method === "POST") return createRate(id, body);
+    if (rateId !== undefined && method === "PATCH") {
+      return updateRate(id, rateId, body);
+    }
+    if (rateId !== undefined && method === "DELETE") {
+      return deleteRate(id, rateId);
+    }
+    return notFound("Route");
+  }
 
   if (resource === "jobs") {
     if (isCollection && method === "GET") return listJobs();

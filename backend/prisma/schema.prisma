@@ -29,12 +29,12 @@ model Job {
   userId                 String
   user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name                   String
-  hourlyRate             Decimal  @db.Decimal(8, 2)
   type                   JobType
   vacationHoursPerYear   Decimal? @db.Decimal(6, 2)
   vacationCarryOverHours Decimal  @default(0) @db.Decimal(6, 2)
   vacationCarryOverYear  Int?
   leave                  Leave[]
+  rates                  JobRate[]
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
   shifts                 Shift[]
@@ -87,4 +87,16 @@ model Leave {
   updatedAt     DateTime  @updatedAt
 
   @@index([jobId, startDate])
+}
+
+model JobRate {
+  id         String   @id @default(cuid())
+  jobId      String
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  hourlyRate Decimal  @db.Decimal(8, 2)
+  validFrom  DateTime @db.Date
+  createdAt  DateTime @default(now())
+
+  // One rate per job and start date; this index also serves the lookups by job.
+  @@unique([jobId, validFrom])
 }

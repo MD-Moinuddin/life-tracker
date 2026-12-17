@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { jobColor } from "../../lib/job-color";
 import type { JobWithShiftCount } from "../../lib/jobs-api";
+import { miniJobLimitLabel } from "../../lib/mini-job";
 import { JobList } from "./JobList";
 
 const jobs: JobWithShiftCount[] = [
@@ -11,6 +12,7 @@ const jobs: JobWithShiftCount[] = [
     id: "job-1",
     name: "Warehouse",
     hourlyRate: "12.00",
+    rates: [{ id: "rate-1", hourlyRate: "12.00", validFrom: "2000-01-01" }],
     type: "part_time",
     createdAt: "2026-10-01T09:00:00.000Z",
     updatedAt: "2026-10-01T09:00:00.000Z",
@@ -21,6 +23,7 @@ const jobs: JobWithShiftCount[] = [
     id: "job-2",
     name: "cafe",
     hourlyRate: "10.50",
+    rates: [{ id: "rate-1", hourlyRate: "10.50", validFrom: "2000-01-01" }],
     type: "mini_job",
     createdAt: "2026-10-02T09:00:00.000Z",
     updatedAt: "2026-10-02T09:00:00.000Z",
@@ -84,11 +87,11 @@ describe("JobList", () => {
   it("names the monthly limit next to a mini-job only", () => {
     renderList();
 
-    expect(screen.getAllByText("limit €540 a month")).toHaveLength(1);
+    expect(screen.getAllByText(miniJobLimitLabel())).toHaveLength(1);
     const [warehouse, cafe] = screen.getAllByRole("listitem");
     expect(within(warehouse as HTMLElement).queryByText(/limit/)).toBeNull();
     expect(
-      within(cafe as HTMLElement).getByText("limit €540 a month"),
+      within(cafe as HTMLElement).getByText(miniJobLimitLabel()),
     ).toBeDefined();
   });
 

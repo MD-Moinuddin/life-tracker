@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { JobType } from "../../generated/prisma/enums";
 
-const hourlyRate = z
+export const hourlyRate = z
   .string()
   .regex(
     /^\d{1,6}(\.\d{1,2})?$/,
@@ -62,6 +62,7 @@ export const createJobSchema = jobFields.superRefine(requireCarryOverYear);
 export type CreateJobInput = z.infer<typeof createJobSchema>;
 
 export const updateJobSchema = jobFields
+  .omit({ hourlyRate: true })
   .partial()
   .refine(
     (data) => Object.keys(data).length > 0,

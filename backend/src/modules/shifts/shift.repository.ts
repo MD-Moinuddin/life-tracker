@@ -1,5 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
+import { jobRatesInclude } from "../jobs/job.repository";
 import { hasPrismaCode } from "../../lib/prisma-errors";
 
 interface ShiftData {
@@ -12,7 +13,9 @@ interface ShiftData {
 }
 
 const withJob = {
-  job: { select: { id: true, name: true, hourlyRate: true, type: true } },
+  job: {
+    select: { id: true, name: true, type: true, rates: jobRatesInclude },
+  },
 } as const;
 
 // A @db.Date column holds a calendar date, so UTC midnight keeps it from

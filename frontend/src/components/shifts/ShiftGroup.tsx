@@ -14,6 +14,8 @@ interface ShiftGroupProps {
   today: string;
   // The one shift to highlight as next, if it is in this group.
   nextShiftId?: string;
+  // Name the job on every row; off on a job's own page.
+  showJob?: boolean;
   onEdit?: (shift: Shift) => void;
   onDelete?: (shift: Shift) => void;
   // The leave periods of this group, listed after the shifts.
@@ -34,6 +36,7 @@ export function ShiftGroup({
   week,
   today,
   nextShiftId,
+  showJob = true,
   onEdit,
   onDelete,
   leave = NO_LEAVE,
@@ -62,6 +65,7 @@ export function ShiftGroup({
             shift={shift}
             today={today}
             isNext={shift.id === nextShiftId}
+            showJob={showJob}
             onEdit={onEdit}
             onDelete={onDelete}
           />
@@ -71,7 +75,7 @@ export function ShiftGroup({
             key={entry.id}
             leave={entry}
             variant="period"
-            showJob
+            showJob={showJob}
             today={today}
             onEdit={onEditLeave}
             onDelete={onDeleteLeave}

@@ -4,7 +4,7 @@ import type { Job } from "./jobs-api";
 export interface Leave {
   id: string;
   jobId: string;
-  job: Pick<Job, "id" | "name" | "hourlyRate" | "type">;
+  job: Pick<Job, "id" | "name" | "hourlyRate" | "type" | "rates">;
   type: "paid_vacation";
   startDate: string;
   endDate: string;

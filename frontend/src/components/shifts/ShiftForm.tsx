@@ -4,6 +4,7 @@ import type { FieldErrors } from "../../lib/api-client";
 import { classNames } from "../../lib/class-names";
 import { localNow } from "../../lib/dates";
 import { toFormErrors } from "../../lib/form-errors";
+import { latestRate, rateOn, type JobRate } from "../../lib/job-rate";
 import type { Job } from "../../lib/jobs-api";
 import { readLastJobId, saveLastJobId } from "../../lib/last-job";
 import { formatCents, shiftEarningsCents } from "../../lib/shift-earnings";
@@ -20,7 +21,7 @@ import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
 
 interface ShiftFormProps {
-  jobs: (Pick<Job, "id" | "name"> & { hourlyRate?: string })[];
+  jobs: (Pick<Job, "id" | "name"> & { rates?: readonly JobRate[] })[];
   initialValues?: ShiftInput;
   // The date a new shift starts on, instead of today.
   defaultDate?: string;
@@ -111,7 +112,7 @@ function Summary({
             <strong className="text-lg tabular-nums">
               {formatCents(
                 shiftEarningsCents({
-                  job: { hourlyRate },
+                  hourlyRate,
                   workedMinutes: worked,
                 }),
               )}
@@ -163,7 +164,14 @@ export function ShiftForm({
   const breakChoices = [
     ...new Set([...BREAK_CHOICES, values.breakMinutes]),
   ].sort((a, b) => a - b);
-  const hourlyRate = jobs.find((job) => job.id === values.jobId)?.hourlyRate;
+  // The rate of the chosen date, so a shift after a raise shows the new pay.
+  const rates = jobs.find((job) => job.id === values.jobId)?.rates;
+  const hourlyRate =
+    rates === undefined || rates.length === 0
+      ? undefined
+      : values.date === ""
+        ? latestRate(rates)
+        : rateOn(rates, values.date);
 
   function setField<K extends keyof RawValues>(field: K, value: RawValues[K]) {
     setValues((current) => ({ ...current, [field]: value }));
